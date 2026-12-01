@@ -59,6 +59,7 @@ public sealed class CatalogFactory : WebApplicationFactory<Program>, IAsyncLifet
     }
 
     public CatalogClient Admin() => new(CreateClient(), Token("catalog:write"));
+    public CatalogClient With(params string[] permissions) => new(CreateClient(), Token(permissions));
     public CatalogClient Anonymous() => new(CreateClient(), null);
 }
 

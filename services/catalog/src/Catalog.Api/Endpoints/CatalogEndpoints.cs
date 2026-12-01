@@ -13,7 +13,7 @@ public static class CatalogEndpoints
     public static void MapCatalogEndpoints(this IEndpointRouteBuilder app)
     {
         MapPublic(app.MapGroup("/api/v1"));
-        var admin = app.MapGroup("/api/v1/admin").RequireAuthorization(Permissions.Policy("catalog:write"));
+        var admin = app.MapGroup("/api/v1/admin").RequireAuthorization(CatalogPolicies.AdminRead).RequireWriteForMutations();
         MapAdminProducts(admin.MapGroup("/products").WithTags("Admin products"));
         MapAdminCategories(admin.MapGroup("/categories").WithTags("Admin categories"));
         MapAdminBrands(admin.MapGroup("/brands").WithTags("Admin brands"));
