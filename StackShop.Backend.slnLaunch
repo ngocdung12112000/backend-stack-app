@@ -9,6 +9,10 @@
       {
         "Path": "services\\gateway\\src\\Gateway.Api\\Gateway.Api.csproj",
         "Action": "Start"
+      },
+      {
+        "Path": "services\\identity\\src\\Identity.Api\\Identity.Api.csproj",
+        "Action": "Start"
       }
     ]
   }

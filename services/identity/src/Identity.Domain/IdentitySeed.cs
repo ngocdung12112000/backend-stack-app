@@ -18,7 +18,7 @@ public static class IdentitySeed
         ["orders:read:own", "orders:create", "reviews:write:own", "profile:*:own", "wishlist:*:own"];
 
     private static readonly string[] SupportPermissions =
-        ["orders:read", "orders:cancel", "orders:refund", "reviews:moderate", "users:read"];
+        ["orders:read", "orders:cancel", "orders:refund", "reviews:moderate", "users:read", "catalog:read"];
 
     private static readonly string[] AdminPermissions =
     [

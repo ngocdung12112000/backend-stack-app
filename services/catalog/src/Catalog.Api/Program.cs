@@ -11,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddObservability("catalog", CatalogMetrics.MeterName);
 builder.Services.AddJwtValidation(builder.Configuration); // RS256 via identity's JWKS (Jwt:JwksUrl); no jti blacklist here, the gateway enforces it
+builder.Services.AddCatalogAuthorization();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddCatalogApplication();
@@ -24,7 +25,7 @@ builder.Services.AddSwaggerGen(o =>
         Type = SecuritySchemeType.Http,
         Scheme = "bearer",
         BearerFormat = "JWT",
-        Description = "Access token from /api/v1/auth/login (admin endpoints need catalog:write)",
+        Description = "Access token from /api/v1/auth/login (admin reads need catalog:read or catalog:write, admin writes need catalog:write)",
     });
     o.AddSecurityRequirement(new OpenApiSecurityRequirement
     {

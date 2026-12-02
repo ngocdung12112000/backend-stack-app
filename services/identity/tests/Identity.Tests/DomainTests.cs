@@ -158,3 +158,36 @@ public class EmailTokenTests
         token.IsUsable(T0.AddMinutes(1)).Should().BeFalse();
     }
 }
+
+public class SeedPermissionTests
+{
+    private static IEnumerable<string> For(Guid roleId) => IdentitySeed.Permissions.Where(p => p.RoleId == roleId).Select(p => p.Permission);
+
+    [Fact]
+    public void F01_Perm_SupportAndAdmin_HaveCatalogRead_CustomerDoesNot()
+    {
+        For(IdentitySeed.SupportRoleId).Should().Contain("catalog:read");
+        For(IdentitySeed.AdminRoleId).Should().Contain("catalog:read");
+        For(IdentitySeed.CustomerRoleId).Should().NotContain("catalog:read");
+    }
+
+    [Fact]
+    public void F01_Perm_Support_GetsNoCatalogWrite_AdminKeepsBoth()
+    {
+        For(IdentitySeed.SupportRoleId).Should().NotContain("catalog:write");
+        For(IdentitySeed.AdminRoleId).Should().Contain(["catalog:read", "catalog:write"]);
+    }
+
+    [Fact]
+    public void F01_Perm_SupportOtherPermissions_AreUnchanged()
+    {
+        For(IdentitySeed.SupportRoleId).Should().BeEquivalentTo(
+            ["orders:read", "orders:cancel", "orders:refund", "reviews:moderate", "users:read", "catalog:read"]);
+    }
+
+    [Fact]
+    public void F01_Perm_NoDuplicateRolePermissionPairs()
+    {
+        IdentitySeed.Permissions.Should().OnlyHaveUniqueItems();
+    }
+}

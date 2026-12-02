@@ -113,4 +113,47 @@ public class AdminTests(IdentityFactory factory)
 
         (await api.Post($"/api/v1/admin/users/{Guid.NewGuid()}/lock", null, admin.Access)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    private static string[] PermClaims(string accessToken)
+    {
+        var payload = accessToken.Split('.')[1].Replace('-', '+').Replace('_', '/');
+        payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+        var json = JsonDocument.Parse(Convert.FromBase64String(payload)).RootElement;
+        var perm = json.GetProperty("perm");
+        return perm.ValueKind == JsonValueKind.Array ? perm.EnumerateArray().Select(e => e.GetString()!).ToArray() : [perm.GetString()!];
+    }
+
+    [Fact]
+    public async Task F01_Perm_SupportLoginToken_CarriesCatalogRead_ButNotCatalogWrite()
+    {
+        var (api, admin) = await AdminSession();
+        var email = IdentityClient.NewEmail();
+        var userId = await api.Register(email);
+        (await api.Put($"/api/v1/admin/users/{userId}/roles", new { roles = new[] { "Support" } }, admin.Access)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var perms = PermClaims((await api.Login(email)).Access);
+
+        perms.Should().Contain("catalog:read").And.NotContain("catalog:write");
+        perms.Should().Contain(["orders:read", "orders:cancel", "orders:refund", "reviews:moderate", "users:read"]);
+    }
+
+    [Fact]
+    public async Task F01_Perm_AdminLoginToken_CarriesCatalogReadAndWrite()
+    {
+        var (_, admin) = await AdminSession();
+
+        PermClaims(admin.Access).Should().Contain(["catalog:read", "catalog:write"]);
+    }
+
+    [Fact]
+    public async Task F01_Perm_CustomerLoginToken_HasNoCatalogPermissions()
+    {
+        var api = NewClient();
+        var email = IdentityClient.NewEmail();
+        await api.Register(email);
+
+        var perms = PermClaims((await api.Login(email)).Access);
+
+        perms.Should().NotContain(p => p.StartsWith("catalog:"));
+    }
 }

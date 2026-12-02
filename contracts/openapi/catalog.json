@@ -3046,7 +3046,7 @@
     "securitySchemes": {
       "Bearer": {
         "type": "http",
-        "description": "Access token from /api/v1/auth/login (admin endpoints need catalog:write)",
+        "description": "Access token from /api/v1/auth/login (admin reads need catalog:read or catalog:write, admin writes need catalog:write)",
         "scheme": "bearer",
         "bearerFormat": "JWT"
       }

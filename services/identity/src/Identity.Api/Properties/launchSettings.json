@@ -3,10 +3,11 @@
     "Identity.Api": {
       "commandName": "Project",
       "launchBrowser": true,
+      "launchUrl": "swagger",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
-      "applicationUrl": "https://localhost:51203;http://localhost:51204"
+      "applicationUrl": "http://localhost:5002"
     }
   }
 }
