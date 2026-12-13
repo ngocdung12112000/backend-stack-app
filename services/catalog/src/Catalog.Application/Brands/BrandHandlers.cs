@@ -1,7 +1,9 @@
 using BuildingBlocks.Common;
 using Catalog.Application.Abstractions;
+using Catalog.Application.Events;
 using Catalog.Domain;
 using MediatR;
+using Microsoft.Extensions.Options;
 
 namespace Catalog.Application.Brands;
 
@@ -67,7 +69,8 @@ public sealed class CreateBrandHandler(IBrandRepository brands, TimeProvider tim
 public sealed record UpdateBrandCommand(Guid Id, long IfMatch, BrandRequest Body) : IRequest<AdminBrandDto>;
 
 /// <summary>Updating a brand also refreshes the denormalised brand reference on its products and drops their cached pages.</summary>
-public sealed class UpdateBrandHandler(IBrandRepository brands, IProductRepository products, ICatalogCache cache, TimeProvider time)
+public sealed class UpdateBrandHandler(
+    IBrandRepository brands, IProductRepository products, ICatalogCache cache, TimeProvider time, IOptions<CatalogOptions> options)
     : IRequestHandler<UpdateBrandCommand, AdminBrandDto>
 {
     public async Task<AdminBrandDto> Handle(UpdateBrandCommand c, CancellationToken ct)
@@ -82,7 +85,10 @@ public sealed class UpdateBrandHandler(IBrandRepository brands, IProductReposito
         brand.Update(c.Body.Name, slug, c.Body.LogoUrl, c.Body.IsActive, time.GetUtcNow().UtcDateTime);
         await brands.ReplaceAsync(brand, c.IfMatch, ct);
 
-        var affected = await products.UpdateBrandRefAsync(new BrandRef { Id = brand.Id, Name = brand.Name, Slug = brand.Slug }, ct);
+        var noPriceChange = new Dictionary<string, decimal>();
+        var affected = await products.UpdateBrandRefAsync(
+            new BrandRef { Id = brand.Id, Name = brand.Name, Slug = brand.Slug }, time.GetUtcNow().UtcDateTime,
+            product => ProductEvents.Changed(product, noPriceChange, options.Value.Currency), ct);
         await cache.RemoveAsync(affected.Select(CacheKeys.Product), ct);
         return brand.ToAdmin();
     }

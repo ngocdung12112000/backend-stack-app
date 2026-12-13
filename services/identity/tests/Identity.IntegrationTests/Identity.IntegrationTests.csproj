@@ -8,6 +8,7 @@
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Testcontainers" />
     <PackageReference Include="Testcontainers.MySql" />
     <PackageReference Include="Testcontainers.Redis" />
     <PackageReference Include="xunit" />
@@ -19,5 +20,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Identity.Api\Identity.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The Kafka container helper of the messaging building block tests. -->
+    <Compile Include="..\..\..\..\tests\BuildingBlocks.Messaging.IntegrationTests\KafkaTestBroker.cs" Link="KafkaTestBroker.cs" />
   </ItemGroup>
 </Project>

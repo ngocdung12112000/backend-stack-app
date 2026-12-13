@@ -1,5 +1,6 @@
 using BuildingBlocks.Common;
 using Catalog.Application.Abstractions;
+using Catalog.Application.Events;
 using Catalog.Domain;
 using MediatR;
 using Microsoft.Extensions.Options;
@@ -122,7 +123,7 @@ public sealed class CreateProductHandler(
         var (details, primary) = await classifier.BuildAsync(c.Details, slug, ct);
         var product = Product.Create(Ids.NewGuidV7(), details, primary, time.GetUtcNow().UtcDateTime);
 
-        await products.InsertAsync(product, ct);
+        await products.InsertAsync(product, ProductEvents.Created(product, options.Value.Currency), ct);
         await cache.RemoveAsync([CacheKeys.Product(product.Slug)], ct); // clears any stale negative state for a reused slug
         return product.ToAdmin(options.Value.Currency);
     }

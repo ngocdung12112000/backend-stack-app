@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BuildingBlocks.Common;
 using Catalog.Application.Abstractions;
+using Catalog.Application.Events;
 using Catalog.Domain;
 using Microsoft.Extensions.Options;
 
@@ -61,7 +62,7 @@ public sealed class ProductClassifier(IBrandRepository brands, ICategoryReposito
 
 /// <summary>
 /// Shared write path for product updates: load, check the caller's version (BR-08), mutate the aggregate, save with a
-/// version-guarded replace, then invalidate the cache for the old and the new slug (AC-4).
+/// version-guarded replace (with the change events), then invalidate the cache for the old and the new slug (AC-4).
 /// </summary>
 public sealed class ProductWriter(
     IProductRepository products, ICatalogCache cache, TimeProvider time, IOptions<CatalogOptions> options)
@@ -76,8 +77,13 @@ public sealed class ProductWriter(
         if (product.Version != expectedVersion) throw VersionMismatch();
 
         var oldSlug = product.Slug;
+        var oldStatus = product.Status;
+        var oldPrices = product.Variants.ToDictionary(v => v.Sku, v => v.Price);
         await mutate(product, time.GetUtcNow().UtcDateTime, ct);
-        await products.ReplaceAsync(product, expectedVersion, ct);
+        var events = product.Status == ProductStatus.Archived && oldStatus != ProductStatus.Archived
+            ? ProductEvents.Archived(product, Currency)
+            : ProductEvents.Changed(product, oldPrices, Currency);
+        await products.ReplaceAsync(product, expectedVersion, events, ct);
         await cache.RemoveAsync(Invalidations(oldSlug, product.Slug), ct);
 
         if (statusMetric is not null)

@@ -1,0 +1,7 @@
+# Build output from the host: never needed in the image, and it bloats the context and busts the layer cache.
+**/bin
+**/obj
+**/.vs
+**/node_modules
+**/TestResults
+.git

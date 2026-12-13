@@ -1,3 +1,4 @@
+using BuildingBlocks.Messaging.Mongo;
 using BuildingBlocks.Security;
 using Catalog.Application.Abstractions;
 using Catalog.Infrastructure.Caching;
@@ -39,7 +40,9 @@ public static class DependencyInjection
             return new MongoClient(settings);
         });
         services.AddSingleton<CatalogDb>();
+        services.AddSingleton<IMongoDatabase>(sp => sp.GetRequiredService<CatalogDb>().Database);
         services.AddHostedService<MongoIndexInitializer>();
+        services.AddMongoOutboxRelay(config, "catalog"); // product events (Kafka:BootstrapServers, empty = keep them in the outbox)
         services.AddSingleton<IProductRepository, ProductRepository>();
         services.AddSingleton<ICategoryRepository, CategoryRepository>();
         services.AddSingleton<IBrandRepository, BrandRepository>();

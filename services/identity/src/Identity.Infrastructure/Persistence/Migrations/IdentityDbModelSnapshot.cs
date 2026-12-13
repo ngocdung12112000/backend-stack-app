@@ -529,6 +529,10 @@ namespace Identity.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("last_error");
 
+                    b.Property<DateTime?>("NextAttemptAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("next_attempt_at");
+
                     b.Property<DateTime>("OccurredAt")
                         .HasColumnType("datetime(6)")
                         .HasColumnName("occurred_at");
@@ -550,7 +554,9 @@ namespace Identity.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProcessedAt");
+                    b.HasIndex("ProcessedAt", "NextAttemptAt");
+
+                    b.HasIndex("ProcessedAt", "OccurredAt");
 
                     b.ToTable("outbox_messages", (string)null);
                 });

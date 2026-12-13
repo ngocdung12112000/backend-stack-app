@@ -22,6 +22,8 @@ services:
       ConnectionStrings__Catalog: mongodb://mongo:27017/?replicaSet=rs0
       Mongo__Database: catalog
       Redis__ConnectionString: redis:6379
+      # Outbox relay for product events. Kafka is optional here too (see identity below).
+      Kafka__BootstrapServers: kafka:9092
       # Admin endpoints validate the identity-issued JWT themselves (RS256 via JWKS); the gateway only forwards.
       Jwt__JwksUrl: http://identity:8080/.well-known/jwks.json
 
@@ -34,6 +36,8 @@ services:
     environment:
       ConnectionStrings__Identity: Server=mysql;Port=3306;Database=identity;User=identity;Password=identity
       Redis__ConnectionString: redis:6379
+      # Outbox relay. Kafka is optional (infra compose profile "messaging"): while it is away, events wait in the outbox.
+      Kafka__BootstrapServers: kafka:9092
       Email__Host: mailpit
       Email__Port: "1025"
       Auth__FrontendBaseUrl: http://localhost:3000

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.stackshop.local/events/catalog.product-updated.v1.schema.json",
+  "title": "catalog.product-updated.v1",
+  "description": "Full snapshot after any change, on catalog.product-events and catalog.product-snapshot (key = productId).",
+  "type": "object",
+  "required": ["id", "type", "source", "occurredAt", "data"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid", "description": "Message id; consumers dedupe on it (Inbox)." },
+    "type": { "const": "catalog.product-updated.v1" },
+    "source": { "const": "catalog" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "correlationId": { "type": ["string", "null"] },
+    "causationId": { "type": ["string", "null"] },
+    "traceparent": { "type": ["string", "null"] },
+    "data": {
+      "type": "object",
+      "required": ["productId", "slug", "name", "status", "categoryIds", "variants", "currency", "version"],
+      "additionalProperties": true,
+      "properties": {
+        "productId": { "type": "string", "format": "uuid" },
+        "slug": { "type": "string" },
+        "name": { "type": "string" },
+        "status": { "enum": ["draft", "published", "archived"] },
+        "brand": { "type": ["object", "null"], "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" }, "slug": { "type": "string" } } },
+        "categoryIds": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+        "categoryPath": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": ["string", "null"] },
+        "attributes": { "type": "object" },
+        "options": { "type": "array", "items": { "type": "object" } },
+        "variants": { "type": "array", "items": { "type": "object", "required": ["sku", "price", "isActive"], "properties": { "sku": { "type": "string" }, "options": { "type": "object" }, "price": { "type": "number" }, "compareAtPrice": { "type": ["number", "null"] }, "weightG": { "type": "integer" }, "barcode": { "type": ["string", "null"] }, "isActive": { "type": "boolean" } } } },
+        "images": { "type": "array", "items": { "type": "object" } },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "rating": { "type": "object" },
+        "minPrice": { "type": ["number", "null"] },
+        "currency": { "type": "string" },
+        "version": { "type": "integer", "description": "Grows with every change; use it to drop stale events." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "publishedAt": { "type": ["string", "null"], "format": "date-time" }
+      }
+    }
+  }
+}

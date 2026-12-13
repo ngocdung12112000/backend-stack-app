@@ -1,3 +1,4 @@
+using BuildingBlocks.Messaging;
 using BuildingBlocks.Security;
 using Identity.Application;
 using Identity.Application.Abstractions;
@@ -53,6 +54,8 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IEmailTokenRepository, EmailTokenRepository>();
         services.AddScoped<IOutbox, EfOutbox>();
+        // Publishes the rows to Kafka. Kafka being down or unconfigured affects neither requests nor readiness.
+        services.AddMySqlOutboxRelay<IdentityDb>(config, "identity");
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<Application.Abstractions.IPasswordHasher, AspNetPasswordHasher>();

@@ -136,6 +136,13 @@ public sealed class Product
         Touch(now);
     }
 
+    /// <summary>The brand was renamed: refresh the denormalised copy. The version grows so consumers see a newer product.</summary>
+    public void RefreshBrand(BrandRef brand, DateTime now)
+    {
+        Brand = brand;
+        Touch(now);
+    }
+
     public void SetOptions(IReadOnlyList<ProductOption> options, DateTime now)
     {
         var errors = new Dictionary<string, string[]>();
@@ -209,7 +216,6 @@ public sealed class Product
             Barcode = input.Barcode,
             IsActive = input.IsActive,
         };
-        // TODO(F03 phase 2, BR-10): emit catalog.product-price-changed.v1 per SKU here once the outbox exists.
         Variants = existing ? Variants.Select(v => v.Sku == sku ? variant : v).ToList() : [.. Variants, variant];
         RecalculateMinPrice();
         EnsurePublishableWhenPublished();
