@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.stackshop.local/events/catalog.product-deleted.v1.schema.json",
+  "title": "catalog.product-deleted.v1",
+  "description": "Published to catalog.product-events (key = productId) when a product is archived.",
+  "type": "object",
+  "required": ["id", "type", "source", "occurredAt", "data"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid", "description": "Message id; consumers dedupe on it (Inbox)." },
+    "type": { "const": "catalog.product-deleted.v1" },
+    "source": { "const": "catalog" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "correlationId": { "type": ["string", "null"] },
+    "causationId": { "type": ["string", "null"] },
+    "traceparent": { "type": ["string", "null"] },
+    "data": {
+      "type": "object",
+      "required": ["productId", "version"],
+      "additionalProperties": true,
+      "properties": {
+        "productId": { "type": "string", "format": "uuid" },
+        "version": { "type": "integer", "description": "Grows with every change; use it to drop stale events." }
+      }
+    }
+  }
+}

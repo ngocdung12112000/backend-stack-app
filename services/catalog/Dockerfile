@@ -4,7 +4,10 @@ WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
 COPY building-blocks building-blocks
 COPY services/catalog/src services/catalog/src
-RUN dotnet publish services/catalog/src/Catalog.Api/Catalog.Api.csproj -c Release -o /app /p:UseAppHost=false
+# NuGet packages live in a BuildKit cache so a source change does not download them all again.
+# "locked": parallel service builds take turns, so two restores never write the same package at once.
+RUN --mount=type=cache,id=nuget,sharing=locked,target=/root/.nuget/packages \
+    dotnet publish services/catalog/src/Catalog.Api/Catalog.Api.csproj -c Release -o /app /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app

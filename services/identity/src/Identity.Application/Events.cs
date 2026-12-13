@@ -3,8 +3,8 @@ using Identity.Application.Abstractions;
 namespace Identity.Application;
 
 /// <summary>
-/// Integration events published to <c>identity.user-events</c> (key = userId). Until Kafka arrives (Phase 2) a relay does not exist,
-/// so the rows simply accumulate in <c>outbox_messages</c>. Schemas live in contracts/events.
+/// Integration events published to <c>identity.user-events</c> (key = userId). They are written to <c>outbox_messages</c> and the
+/// relay of BuildingBlocks.Messaging publishes them. Schemas live in contracts/events.
 /// </summary>
 public abstract record IdentityEvent(Guid UserId) : IntegrationEvent
 {

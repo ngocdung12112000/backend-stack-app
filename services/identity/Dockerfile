@@ -4,7 +4,10 @@ WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
 COPY building-blocks building-blocks
 COPY services/identity/src services/identity/src
-RUN dotnet publish services/identity/src/Identity.Api/Identity.Api.csproj -c Release -o /app /p:UseAppHost=false
+# NuGet packages live in a BuildKit cache so a source change does not download them all again.
+# "locked": parallel service builds take turns, so two restores never write the same package at once.
+RUN --mount=type=cache,id=nuget,sharing=locked,target=/root/.nuget/packages \
+    dotnet publish services/identity/src/Identity.Api/Identity.Api.csproj -c Release -o /app /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app

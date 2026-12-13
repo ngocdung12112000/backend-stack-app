@@ -21,6 +21,8 @@ public sealed class OutboxMessage
     public DateTime? ProcessedAt { get; set; }
     public int Attempts { get; set; }
     public string? LastError { get; set; }
+    /// <summary>Set by the relay after a failed publish; the aggregate is skipped until then.</summary>
+    public DateTime? NextAttemptAt { get; set; }
 }
 
 public sealed class InboxMessage
@@ -149,7 +151,9 @@ public sealed class IdentityDb(DbContextOptions<IdentityDb> options) : DbContext
             e.Property(m => m.Payload).HasColumnType("json");
             e.Property(m => m.Headers).HasColumnType("json");
             e.Property(m => m.LastError).HasColumnType("text");
-            e.HasIndex(m => m.ProcessedAt);
+            // Both serve the relay (BuildingBlocks.Messaging): oldest pending rows, and aggregates waiting for a retry.
+            e.HasIndex(m => new { m.ProcessedAt, m.OccurredAt });
+            e.HasIndex(m => new { m.ProcessedAt, m.NextAttemptAt });
         });
 
         b.Entity<InboxMessage>(e =>

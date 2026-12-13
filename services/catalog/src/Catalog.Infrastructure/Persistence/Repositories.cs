@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using BuildingBlocks.Messaging.Mongo;
 using Catalog.Application.Abstractions;
+using Catalog.Application.Events;
 using Catalog.Domain;
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -28,8 +30,10 @@ internal static class MongoErrors
         "The record was changed by someone else. Reload it and try again.", FailureKind.PreconditionFailed);
 }
 
-internal sealed class ProductRepository(CatalogDb db) : IProductRepository
+internal sealed class ProductRepository(CatalogDb db, MongoOutbox outbox) : IProductRepository
 {
+    private const int BrandRefreshBatch = 200;
+
     private IMongoCollection<Product> Col => db.Products;
 
     public async Task<Product?> GetByIdAsync(Guid id, CancellationToken ct) =>
@@ -96,25 +100,72 @@ internal sealed class ProductRepository(CatalogDb db) : IProductRepository
         await Col.Find(Builders<Product>.Filter.AnyEq(p => p.CategoryIds, categoryId)).Limit(1).AnyAsync(ct);
 
     public async Task<bool> AnyWithBrandAsync(Guid brandId, CancellationToken ct) =>
-        await Col.Find(Builders<Product>.Filter.Eq("brand.id", brandId)).Limit(1).AnyAsync(ct);
+        await Col.Find(Builders<Product>.Filter.Eq(p => p.Brand!.Id, brandId)).Limit(1).AnyAsync(ct);
 
-    public Task InsertAsync(Product product, CancellationToken ct) =>
-        MongoErrors.WriteAsync(() => Col.InsertOneAsync(product, cancellationToken: ct));
-
-    public Task ReplaceAsync(Product product, long expectedVersion, CancellationToken ct) =>
-        MongoErrors.WriteAsync(async () =>
+    public Task InsertAsync(Product product, IReadOnlyList<ProductEvent> events, CancellationToken ct) =>
+        MongoErrors.WriteAsync(() => InTransactionAsync(async (session, token) =>
         {
-            var result = await Col.ReplaceOneAsync(p => p.Id == product.Id && p.Version == expectedVersion, product, cancellationToken: ct);
-            if (result.MatchedCount == 0) throw MongoErrors.VersionMismatch(); // BR-08: someone saved between our read and write
-        });
+            await Col.InsertOneAsync(session, product, cancellationToken: token);
+            await AddEventsAsync(session, events, token);
+        }, ct));
 
-    public async Task<IReadOnlyList<string>> UpdateBrandRefAsync(BrandRef brand, CancellationToken ct)
+    public Task ReplaceAsync(Product product, long expectedVersion, IReadOnlyList<ProductEvent> events, CancellationToken ct) =>
+        MongoErrors.WriteAsync(() => InTransactionAsync(async (session, token) =>
+        {
+            var result = await Col.ReplaceOneAsync(
+                session, p => p.Id == product.Id && p.Version == expectedVersion, product, cancellationToken: token);
+            if (result.MatchedCount == 0) throw MongoErrors.VersionMismatch(); // BR-08: someone saved between our read and write
+            await AddEventsAsync(session, events, token);
+        }, ct));
+
+    public async Task<IReadOnlyList<string>> UpdateBrandRefAsync(
+        BrandRef brand, DateTime now, Func<Product, IReadOnlyList<ProductEvent>> eventsFor, CancellationToken ct)
     {
-        var filter = Builders<Product>.Filter.Eq("brand.id", brand.Id);
-        var slugs = await Col.Find(filter).Project(p => p.Slug).ToListAsync(ct);
-        if (slugs.Count > 0) await Col.UpdateManyAsync(filter, Builders<Product>.Update.Set(p => p.Brand, brand), cancellationToken: ct);
+        var f = Builders<Product>.Filter;
+        var outdated = f.Eq(p => p.Brand!.Id, brand.Id) & f.Or(f.Ne("brand.name", brand.Name), f.Ne("brand.slug", brand.Slug));
+        // In batches: one transaction over every product of a big brand would hit MongoDB's transaction time limit and
+        // restart on any concurrent edit. A refreshed product no longer matches, so saving the brand again finishes a rename
+        // that failed half way.
+        var slugs = new List<string>();
+        var batch = new List<string>();
+        do
+        {
+            await InTransactionAsync(async (session, token) =>
+            {
+                batch.Clear(); // the driver runs this again after a write conflict
+                var events = new List<ProductEvent>();
+                foreach (var product in await Col.Find(session, outdated).Limit(BrandRefreshBatch).ToListAsync(token))
+                {
+                    product.RefreshBrand(brand, now);
+                    await Col.UpdateOneAsync(session, p => p.Id == product.Id,
+                        Builders<Product>.Update.Set(p => p.Brand, product.Brand).Set(p => p.Version, product.Version).Set(p => p.UpdatedAt, product.UpdatedAt),
+                        cancellationToken: token);
+                    batch.Add(product.Slug);
+                    events.AddRange(eventsFor(product));
+                }
+
+                await AddEventsAsync(session, events, token);
+            }, ct);
+            slugs.AddRange(batch);
+        }
+        while (batch.Count == BrandRefreshBatch);
+
         return slugs;
     }
+
+    private async Task InTransactionAsync(Func<IClientSessionHandle, CancellationToken, Task> work, CancellationToken ct)
+    {
+        using var session = await db.Database.Client.StartSessionAsync(cancellationToken: ct);
+        await session.WithTransactionAsync(async (handle, token) =>
+        {
+            await work(handle, token);
+            return true;
+        }, cancellationToken: ct);
+    }
+
+    private Task AddEventsAsync(IClientSessionHandle session, IReadOnlyList<ProductEvent> events, CancellationToken ct) =>
+        outbox.AddAsync(session,
+            events.Select(e => new NewOutboxMessage("product", e.ProductId.ToString(), e.Topic, e.EventType, e.Payload)).ToList(), ct);
 }
 
 internal sealed class CategoryRepository(CatalogDb db) : ICategoryRepository

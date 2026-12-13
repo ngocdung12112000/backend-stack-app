@@ -623,7 +623,7 @@ public class SecurityAndPlatformTests(CatalogFactory factory)
         await factory.Db.EnsureIndexesAsync(CancellationToken.None); // a second run must be a no-op, not an error
 
         var names = (await (await factory.Db.Products.Indexes.ListAsync()).ToListAsync()).Select(i => i["name"].AsString).ToList();
-        names.Should().Contain([CatalogDb.SlugIndex, CatalogDb.SkuIndex, "ix_products_category_status", "ix_products_brand_id", "ix_products_status_published"]);
+        names.Should().Contain([CatalogDb.SlugIndex, CatalogDb.SkuIndex, "ix_products_category_status", "ix_products_brand_ref", "ix_products_status_published"]);
         var sku = (await (await factory.Db.Products.Indexes.ListAsync()).ToListAsync()).Single(i => i["name"].AsString == CatalogDb.SkuIndex);
         sku["unique"].AsBoolean.Should().BeTrue();
         var categoryNames = (await (await factory.Db.Categories.Indexes.ListAsync()).ToListAsync()).Select(i => i["name"].AsString);

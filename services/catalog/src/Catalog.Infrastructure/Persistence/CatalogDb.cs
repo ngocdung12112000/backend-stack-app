@@ -1,3 +1,4 @@
+using BuildingBlocks.Messaging.Mongo;
 using Catalog.Domain;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
@@ -91,7 +92,7 @@ public sealed class CatalogDb
                 PartialFilterExpression = new BsonDocument("variants.sku", new BsonDocument("$type", "string")),
             }),
             new CreateIndexModel<Product>(p.Ascending(x => x.CategoryIds).Ascending(x => x.Status), new CreateIndexOptions { Name = "ix_products_category_status" }),
-            new CreateIndexModel<Product>(p.Ascending("brand.id"), new CreateIndexOptions { Name = "ix_products_brand_id" }),
+            new CreateIndexModel<Product>(p.Ascending(x => x.Brand!.Id), new CreateIndexOptions { Name = "ix_products_brand_ref" }),
             new CreateIndexModel<Product>(p.Ascending("brand.slug").Ascending(x => x.Status), new CreateIndexOptions { Name = "ix_products_brand_slug_status" }),
             new CreateIndexModel<Product>(p.Ascending(x => x.Status).Descending(x => x.PublishedAt), new CreateIndexOptions { Name = "ix_products_status_published" }),
             new CreateIndexModel<Product>(p.Ascending(x => x.Status).Ascending(x => x.MinPrice), new CreateIndexOptions { Name = "ix_products_status_minprice" }),
@@ -116,7 +117,7 @@ public sealed class CatalogDb
 }
 
 /// <summary>Creates the indexes before the service takes traffic; waits for Mongo to come up (compose start-up race).</summary>
-public sealed class MongoIndexInitializer(CatalogDb db, IOptions<MongoOptions> options, ILogger<MongoIndexInitializer> logger) : IHostedService
+public sealed class MongoIndexInitializer(CatalogDb db, MongoOutbox outbox, IOptions<MongoOptions> options, ILogger<MongoIndexInitializer> logger) : IHostedService
 {
     public async Task StartAsync(CancellationToken ct)
     {
@@ -126,6 +127,7 @@ public sealed class MongoIndexInitializer(CatalogDb db, IOptions<MongoOptions> o
             try
             {
                 await db.EnsureIndexesAsync(ct);
+                await outbox.EnsureIndexesAsync(ct);
                 logger.LogInformation("Catalog MongoDB indexes are in place");
                 return;
             }

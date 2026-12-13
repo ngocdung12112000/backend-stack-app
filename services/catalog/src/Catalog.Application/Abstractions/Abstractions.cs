@@ -1,4 +1,5 @@
 using System.Diagnostics.Metrics;
+using Catalog.Application.Events;
 using Catalog.Domain;
 
 namespace Catalog.Application.Abstractions;
@@ -24,13 +25,18 @@ public interface IProductRepository
     Task<bool> AnyInCategoryAsync(Guid categoryId, CancellationToken ct);
     Task<bool> AnyWithBrandAsync(Guid brandId, CancellationToken ct);
 
+    /// <summary>Saves the product and its events in one transaction: both happen or neither does.</summary>
     /// <exception cref="CatalogException">CATALOG_SLUG_TAKEN / CATALOG_SKU_TAKEN when a unique index rejects the write.</exception>
-    Task InsertAsync(Product product, CancellationToken ct);
+    Task InsertAsync(Product product, IReadOnlyList<ProductEvent> events, CancellationToken ct);
     /// <summary>Replaces the document only if it is still at <paramref name="expectedVersion"/> (BR-08).</summary>
     /// <exception cref="CatalogException">CATALOG_VERSION_MISMATCH (412) when someone else saved first.</exception>
-    Task ReplaceAsync(Product product, long expectedVersion, CancellationToken ct);
-    /// <summary>Refreshes the denormalised brand reference on every product of the brand; returns their slugs for cache invalidation.</summary>
-    Task<IReadOnlyList<string>> UpdateBrandRefAsync(BrandRef brand, CancellationToken ct);
+    Task ReplaceAsync(Product product, long expectedVersion, IReadOnlyList<ProductEvent> events, CancellationToken ct);
+    /// <summary>
+    /// Refreshes the denormalised brand reference on every product of the brand whose copy is out of date, with the events of
+    /// each one, in transactions of 200 products. Returns the slugs of the changed products for cache invalidation.
+    /// </summary>
+    Task<IReadOnlyList<string>> UpdateBrandRefAsync(
+        BrandRef brand, DateTime now, Func<Product, IReadOnlyList<ProductEvent>> eventsFor, CancellationToken ct);
 }
 
 public interface ICategoryRepository

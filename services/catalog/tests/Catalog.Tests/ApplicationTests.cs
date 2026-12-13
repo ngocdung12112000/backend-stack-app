@@ -2,6 +2,7 @@ using Catalog.Application;
 using Catalog.Application.Abstractions;
 using Catalog.Application.Brands;
 using Catalog.Application.Categories;
+using Catalog.Application.Events;
 using Catalog.Application.Products;
 using Catalog.Domain;
 using MediatR;
@@ -37,9 +38,9 @@ internal sealed class FakeStore : IProductRepository, ICategoryRepository, IBran
         Task.FromResult(Products.Values.FirstOrDefault(p => p.Variants.Any(v => v.Sku == sku))?.Id);
     public Task<bool> AnyInCategoryAsync(Guid categoryId, CancellationToken ct) => Task.FromResult(Products.Values.Any(p => p.CategoryIds.Contains(categoryId)));
     public Task<bool> AnyWithBrandAsync(Guid brandId, CancellationToken ct) => Task.FromResult(Products.Values.Any(p => p.Brand?.Id == brandId));
-    public Task InsertAsync(Product product, CancellationToken ct) { Products[product.Id] = product; return Task.CompletedTask; }
+    public Task InsertAsync(Product product, IReadOnlyList<ProductEvent> events, CancellationToken ct) { Products[product.Id] = product; return Task.CompletedTask; }
 
-    public Task ReplaceAsync(Product product, long expectedVersion, CancellationToken ct)
+    public Task ReplaceAsync(Product product, long expectedVersion, IReadOnlyList<ProductEvent> events, CancellationToken ct)
     {
         // Simulates a concurrent save: the stored version moved on after our read.
         if (RejectNextReplace) { RejectNextReplace = false; throw new CatalogException(CatalogErrors.VersionMismatch, "stale", FailureKind.PreconditionFailed); }
@@ -47,7 +48,9 @@ internal sealed class FakeStore : IProductRepository, ICategoryRepository, IBran
         return Task.CompletedTask;
     }
     public bool RejectNextReplace { get; set; }
-    public Task<IReadOnlyList<string>> UpdateBrandRefAsync(BrandRef brand, CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>([]);
+    public Task<IReadOnlyList<string>> UpdateBrandRefAsync(
+        BrandRef brand, DateTime now, Func<Product, IReadOnlyList<ProductEvent>> eventsFor, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
 
     // categories
     Task<Category?> ICategoryRepository.GetByIdAsync(Guid id, CancellationToken ct) => Task.FromResult(Categories.GetValueOrDefault(id));

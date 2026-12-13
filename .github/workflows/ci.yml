@@ -46,7 +46,7 @@ jobs:
           fi
           echo "Changed files:"; echo "$changed_files"
 
-          if echo "$changed_files" | grep -Eq '^(building-blocks/|contracts/|Directory\.(Build|Packages)\.props|\.editorconfig|StackShop\.Backend\.sln|tests/Architecture\.Tests/|\.github/workflows/ci\.yml)'; then
+          if echo "$changed_files" | grep -Eq '^(building-blocks/|contracts/|Directory\.(Build|Packages)\.props|\.editorconfig|StackShop\.Backend\.sln|tests/Architecture\.Tests/|tests/BuildingBlocks\.|\.github/workflows/ci\.yml)'; then
             selected="$all"
           else
             selected=$(for s in $all; do if echo "$changed_files" | grep -q "^services/$s/"; then echo "$s"; fi; done)
@@ -69,6 +69,19 @@ jobs:
           cache: true
           cache-dependency-path: "**/*.csproj"
       - run: dotnet test tests/Architecture.Tests -c Release
+
+  # Outbox relay and consumer in building-blocks. The integration tests start MySQL, MongoDB and Kafka containers.
+  messaging:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+      - run: dotnet test tests/BuildingBlocks.Messaging.Tests -c Release
+      - run: dotnet test tests/BuildingBlocks.Messaging.IntegrationTests -c Release
 
   service:
     needs: detect
@@ -116,7 +129,7 @@ jobs:
   # Single required status check for branch protection.
   ci-ok:
     if: always()
-    needs: [detect, architecture, service]
+    needs: [detect, architecture, messaging, service]
     runs-on: ubuntu-latest
     steps:
       - name: Check results
