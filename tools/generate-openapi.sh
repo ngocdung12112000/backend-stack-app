@@ -17,6 +17,7 @@ for api in services/*/src/*.Api; do
   svc=$(basename "$(dirname "$(dirname "$api")")")
   name=$(basename "$api")
   [ "$svc" = "gateway" ] && continue   # the gateway only proxies other services' documents
+  grep -q AddSwaggerGen "$api/Program.cs" || continue   # no public API yet (search)
 
   dotnet build "$api" -c Release --nologo -v quiet
   dotnet swagger tofile --output "contracts/openapi/$svc.json" "$api/bin/Release/net8.0/$name.dll" v1

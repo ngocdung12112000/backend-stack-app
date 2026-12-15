@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Elastic.Clients.Elasticsearch" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Search.Application\Search.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\building-blocks\BuildingBlocks.Messaging\BuildingBlocks.Messaging.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Indexing\products-index.json" />
+  </ItemGroup>
+</Project>

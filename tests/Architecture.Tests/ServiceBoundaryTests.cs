@@ -20,6 +20,7 @@ public class ServiceBoundaryTests
         // Guards against the rules below passing vacuously.
         Assert.Contains(Projects.Value, p => p.Service == "catalog" && p.Layer == "Api");
         Assert.Contains(Projects.Value, p => p.Service == "identity" && p.Layer == "Api");
+        Assert.Contains(Projects.Value, p => p.Service == "search" && p.Layer == "Api");
     }
 
     [Fact]
