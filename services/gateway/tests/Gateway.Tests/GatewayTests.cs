@@ -28,6 +28,23 @@ public class GatewayTests(WebApplicationFactory<Program> factory) : IClassFixtur
     }
 
     [Fact]
+    public void F04_Config_RoutesSearch_AnonymouslyToTheSearchCluster_AndStripsUserHeaders()
+    {
+        var config = factory.Services.GetRequiredService<IProxyConfigProvider>().GetConfig();
+
+        var route = Assert.Single(config.Routes, r => r.RouteId == "search-api");
+        Assert.Equal("search", route.ClusterId);
+        Assert.Equal("/api/v1/search/{**catch-all}", route.Match.Path);
+        Assert.Equal("anonymous", route.AuthorizationPolicy);
+        Assert.Contains(route.Transforms!, x => x.TryGetValue("RequestHeaderRemove", out var h) && h == "X-User-Id");
+        Assert.Contains(config.Clusters, c => c.ClusterId == "search");
+
+        var docs = Assert.Single(config.Routes, r => r.RouteId == "docs-search");
+        Assert.Equal("search", docs.ClusterId);
+        Assert.Equal("/docs/search/swagger.json", docs.Match.Path);
+    }
+
+    [Fact]
     public async Task SwaggerUi_IsServed()
     {
         var response = await factory.CreateClient().GetAsync("/swagger/index.html");

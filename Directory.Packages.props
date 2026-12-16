@@ -21,6 +21,8 @@
     <PackageVersion Include="libphonenumber-csharp" Version="8.13.52" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="11.11.0" />
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="7.1.2" />
+    <!-- Search: client on the same minor as the Elasticsearch 8.19 server -->
+    <PackageVersion Include="Elastic.Clients.Elasticsearch" Version="8.19.29" />
     <!-- Messaging -->
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.13" />
