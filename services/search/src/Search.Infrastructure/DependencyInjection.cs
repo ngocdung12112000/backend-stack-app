@@ -7,8 +7,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Search.Application.Products;
+using Search.Application.Search;
 using Search.Infrastructure.Indexing;
 using Search.Infrastructure.Messaging;
+using Search.Infrastructure.Querying;
 
 namespace Search.Infrastructure;
 
@@ -25,6 +27,11 @@ public static class DependencyInjection
                 && o.BootstrapCheckSeconds > 0, "The Elasticsearch timeouts and intervals must be positive.")
             .ValidateOnStart();
 
+        services.AddOptions<SearchOptions>().Bind(config.GetSection(SearchOptions.Section))
+            .Validate(o => o.PriceBucketSize > 0 && o.MaxPageSize > 0 && o.MaxResultWindow > 0 && !string.IsNullOrWhiteSpace(o.Currency),
+                "The Search options must be positive and the currency set.")
+            .ValidateOnStart();
+
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(sp =>
         {
@@ -36,6 +43,7 @@ public static class DependencyInjection
         services.AddSingleton<IndexReadiness>();
         services.AddSingleton<ProductIndexInitializer>();
         services.AddSingleton<IProductIndex, ElasticsearchProductIndex>();
+        services.AddSingleton<IProductSearcher, ElasticsearchProductSearcher>();
         services.AddHostedService<ProductIndexBootstrapper>();
         services.AddHealthChecks()
             .AddCheck<ProductIndexHealthCheck>("elasticsearch", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));

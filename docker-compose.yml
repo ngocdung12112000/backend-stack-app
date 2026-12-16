@@ -83,10 +83,13 @@ services:
     environment:
       ReverseProxy__Clusters__catalog__Destinations__primary__Address: http://catalog:8080/
       ReverseProxy__Clusters__identity__Destinations__primary__Address: http://identity:8080/
+      ReverseProxy__Clusters__search__Destinations__primary__Address: http://search:8080/
       Jwt__JwksUrl: http://identity:8080/.well-known/jwks.json
       Redis__ConnectionString: redis:6379
     depends_on:
       catalog:
+        condition: service_started
+      search:
         condition: service_started
       identity:
         condition: service_healthy
