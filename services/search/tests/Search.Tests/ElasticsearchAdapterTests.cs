@@ -1,5 +1,6 @@
 using BuildingBlocks.Messaging;
 using Elastic.Clients.Elasticsearch;
+using Elastic.Transport;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Search.Application.Products;
@@ -18,10 +19,14 @@ public sealed class ElasticsearchAdapterTests : IAsyncLifetime
     private IndexReadiness _readiness = null!;
     private ElasticsearchProductIndex _index = null!;
 
+    // Same HTTP handler as the service: without it no request gets through on Linux (see ElasticsearchHttpHandler).
+    private ElasticsearchClient Client() => new(new ElasticsearchClientSettings(
+        new SingleNodePool(_es.Url), new HttpRequestInvoker(ElasticsearchHttpHandler.UseDefaultConnect)));
+
     public async Task InitializeAsync()
     {
         _es = await FakeElasticsearch.StartAsync();
-        var client = new ElasticsearchClient(new ElasticsearchClientSettings(_es.Url));
+        var client = Client();
         _initializer = new ProductIndexInitializer(
             client, Options.Create(new ElasticsearchOptions()), NullLogger<ProductIndexInitializer>.Instance);
         _readiness = new IndexReadiness();
@@ -97,7 +102,7 @@ public sealed class ElasticsearchAdapterTests : IAsyncLifetime
     public async Task Writes_WaitUntilTheIndexIsSetUp()
     {
         var index = new ElasticsearchProductIndex(
-            new ElasticsearchClient(new ElasticsearchClientSettings(_es.Url)), _initializer, new IndexReadiness(),
+            Client(), _initializer, new IndexReadiness(),
             NullLogger<ElasticsearchProductIndex>.Instance);
         using var cancel = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
 
