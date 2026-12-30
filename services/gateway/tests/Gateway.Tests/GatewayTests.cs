@@ -45,6 +45,26 @@ public class GatewayTests(WebApplicationFactory<Program> factory) : IClassFixtur
     }
 
     [Fact]
+    public void F04_Config_RoutesSearchAdmin_ToTheSearchCluster_WithAToken()
+    {
+        var config = factory.Services.GetRequiredService<IProxyConfigProvider>().GetConfig();
+
+        var route = Assert.Single(config.Routes, r => r.RouteId == "search-admin");
+        Assert.Equal("search", route.ClusterId);
+        Assert.Equal("/api/v1/admin/search/{**catch-all}", route.Match.Path);
+        Assert.Equal("default", route.AuthorizationPolicy);
+        Assert.Contains(route.Transforms!, x => x.TryGetValue("RequestHeaderRemove", out var h) && h == "X-User-Id");
+    }
+
+    [Fact]
+    public void Config_NeverRoutesInternalEndpoints()
+    {
+        var config = factory.Services.GetRequiredService<IProxyConfigProvider>().GetConfig();
+
+        Assert.DoesNotContain(config.Routes, r => r.Match.Path is null || r.Match.Path.StartsWith("/internal") || r.Match.Path.StartsWith("/{"));
+    }
+
+    [Fact]
     public async Task SwaggerUi_IsServed()
     {
         var response = await factory.CreateClient().GetAsync("/swagger/index.html");

@@ -7,5 +7,6 @@
     <ProjectReference Include="..\Search.Application\Search.Application.csproj" />
     <ProjectReference Include="..\Search.Infrastructure\Search.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\..\building-blocks\BuildingBlocks.Observability\BuildingBlocks.Observability.csproj" />
+    <ProjectReference Include="..\..\..\..\building-blocks\BuildingBlocks.Security\BuildingBlocks.Security.csproj" />
   </ItemGroup>
 </Project>

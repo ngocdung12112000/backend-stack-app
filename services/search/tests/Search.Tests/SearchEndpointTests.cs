@@ -139,6 +139,7 @@ public class SearchEndpointTests
         var doc = await client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
 
         doc.GetProperty("paths").EnumerateObject().Select(p => p.Name)
-            .Should().BeEquivalentTo("/api/v1/search/products", "/api/v1/search/autocomplete");
+            .Should().BeEquivalentTo("/api/v1/search/products", "/api/v1/search/autocomplete",
+                "/api/v1/admin/search/reindex", "/api/v1/admin/search/reindex/{jobId}");
     }
 }

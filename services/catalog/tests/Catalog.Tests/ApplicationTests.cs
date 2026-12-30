@@ -30,6 +30,9 @@ internal sealed class FakeStore : IProductRepository, ICategoryRepository, IBran
         var all = Products.Values.Where(p => q.Status is null || p.Status == q.Status).ToList();
         return Task.FromResult<(IReadOnlyList<Product>, long)>((all.Skip((q.Page - 1) * q.PageSize).Take(q.PageSize).ToList(), all.Count));
     }
+    public Task<IReadOnlyList<Product>> ListPublishedAfterAsync(Guid? after, int limit, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Product>>(Products.Values.Where(p => p.Status == ProductStatus.Published && (after is null || p.Id.CompareTo(after.Value) > 0)).OrderBy(p => p.Id).Take(limit).ToList());
+    public Task<long> CountPublishedAsync(CancellationToken ct) => Task.FromResult((long)Products.Values.Count(p => p.Status == ProductStatus.Published));
     public Task<bool> SlugExistsAsync(string slug, Guid? exceptId, CancellationToken ct) =>
         Task.FromResult(Products.Values.Any(p => p.Slug == slug && p.Id != exceptId));
     Task<IReadOnlySet<string>> IProductRepository.SlugsStartingWithAsync(string prefix, CancellationToken ct) =>

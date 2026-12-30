@@ -49,6 +49,17 @@ internal sealed class ProductRepository(CatalogDb db, MongoOutbox outbox) : IPro
         return ids.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
     }
 
+    public async Task<IReadOnlyList<Product>> ListPublishedAfterAsync(Guid? after, int limit, CancellationToken ct)
+    {
+        var f = Builders<Product>.Filter;
+        var filter = f.Eq(p => p.Status, ProductStatus.Published);
+        if (after is { } id) filter &= f.Gt(p => p.Id, id);
+        return await Col.Find(filter).SortBy(p => p.Id).Limit(limit).ToListAsync(ct);
+    }
+
+    public Task<long> CountPublishedAsync(CancellationToken ct) =>
+        Col.CountDocumentsAsync(p => p.Status == ProductStatus.Published, cancellationToken: ct);
+
     public async Task<(IReadOnlyList<Product> Items, long Total)> QueryAsync(ProductQuery q, CancellationToken ct)
     {
         var f = Builders<Product>.Filter;

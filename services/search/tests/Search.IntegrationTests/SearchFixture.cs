@@ -38,6 +38,8 @@ public sealed class SearchFixture : IAsyncLifetime
 
     public KafkaTestBroker Kafka => _kafka;
 
+    public IServiceProvider Services => _app!.Services;
+
     public async Task InitializeAsync()
     {
         await Task.WhenAll(_elasticsearch.StartAsync(), _kafka.StartAsync());
