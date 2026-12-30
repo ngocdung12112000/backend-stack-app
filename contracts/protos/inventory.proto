@@ -1,0 +1,24 @@
+// Internal only: never routed by the gateway.
+syntax = "proto3";
+
+package stackshop.inventory.v1;
+
+option csharp_namespace = "StackShop.Contracts.Inventory";
+
+service Inventory {
+  // Current available quantity per SKU. A SKU without a stock record has 0. At most 1000 SKUs per call.
+  rpc CheckStock(CheckStockRequest) returns (CheckStockResponse);
+}
+
+message CheckStockRequest {
+  repeated string skus = 1;
+}
+
+message CheckStockResponse {
+  repeated SkuStock lines = 1;
+}
+
+message SkuStock {
+  string sku = 1;
+  int32 available = 2;
+}

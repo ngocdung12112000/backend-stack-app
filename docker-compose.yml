@@ -79,6 +79,29 @@ services:
       retries: 12
       start_period: 15s
 
+  inventory:
+    build:
+      context: .
+      dockerfile: services/inventory/Dockerfile
+    image: stackshop/inventory:dev
+    # 8080 REST (behind the gateway), 8081 gRPC (other services only).
+    expose: ["8080", "8081"]
+    environment:
+      # "Development" allows the catalog sync to create demo stock (initialOnHand).
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Inventory: Server=mysql;Port=3306;Database=inventory;User=inventory;Password=inventory
+      Redis__ConnectionString: redis:6379
+      Kafka__BootstrapServers: kafka:9092
+      Catalog__BaseUrl: http://catalog:8080
+      Jwt__JwksUrl: http://identity:8080/.well-known/jwks.json
+      Database__MigrateOnStartup: "true"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
   gateway:
     build:
       context: .
@@ -89,12 +112,15 @@ services:
       ReverseProxy__Clusters__catalog__Destinations__primary__Address: http://catalog:8080/
       ReverseProxy__Clusters__identity__Destinations__primary__Address: http://identity:8080/
       ReverseProxy__Clusters__search__Destinations__primary__Address: http://search:8080/
+      ReverseProxy__Clusters__inventory__Destinations__primary__Address: http://inventory:8080/
       Jwt__JwksUrl: http://identity:8080/.well-known/jwks.json
       Redis__ConnectionString: redis:6379
     depends_on:
       catalog:
         condition: service_started
       search:
+        condition: service_started
+      inventory:
         condition: service_started
       identity:
         condition: service_healthy

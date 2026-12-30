@@ -319,6 +319,11 @@ namespace Identity.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            RoleId = new Guid("0193f1c2-0000-7000-8000-000000000002"),
+                            Permission = "inventory:read"
+                        },
+                        new
+                        {
                             RoleId = new Guid("0193f1c2-0000-7000-8000-000000000003"),
                             Permission = "orders:read"
                         },
@@ -346,6 +351,11 @@ namespace Identity.Infrastructure.Persistence.Migrations
                         {
                             RoleId = new Guid("0193f1c2-0000-7000-8000-000000000003"),
                             Permission = "catalog:read"
+                        },
+                        new
+                        {
+                            RoleId = new Guid("0193f1c2-0000-7000-8000-000000000003"),
+                            Permission = "inventory:read"
                         },
                         new
                         {

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.stackshop.local/events/inventory.stock-changed.v1.schema.json",
+  "title": "inventory.stock-changed.v1",
+  "description": "Published when the available quantity of a SKU changes.",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "source",
+    "occurredAt",
+    "data"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Message id; consumers dedupe on it (Inbox)."
+    },
+    "type": {
+      "const": "inventory.stock-changed.v1"
+    },
+    "source": {
+      "const": "inventory"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlationId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "causationId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "traceparent": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "sku",
+        "productId",
+        "available",
+        "onHand",
+        "warehouseId"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "sku": {
+          "type": "string"
+        },
+        "productId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "available": {
+          "type": "integer"
+        },
+        "onHand": {
+          "type": "integer"
+        },
+        "warehouseId": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
