@@ -145,4 +145,15 @@ public class ProductSearchQueryBuilderTests
         body["suggest"]!["did_you_mean"]!["text"]!.GetValue<string>().Should().Be("mcbook");
         body["suggest"]!["did_you_mean"]!["phrase"]!["field"]!.GetValue<string>().Should().Be("name");
     }
+
+    [Fact]
+    public void Facet_CountsTheAttribute_WithEveryFilterButItsOwn()
+    {
+        var body = Build(new ProductSearchQuery(
+            Brands: ["Apple"], Attributes: new Dictionary<string, IReadOnlyList<string>> { ["ram"] = ["16"] }, Facets: ["ram", "ram"]));
+
+        var facet = body["aggs"]!["attr.ram"]!;
+        Json(facet["aggs"]!["values"]).Should().Be("""{"terms":{"field":"attributes.ram","size":20}}""");
+        Json(facet["filter"]).Should().Be("""{"terms":{"brand":["Apple"]}}""");
+    }
 }

@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.AddSingleton<Search.Application.Reindex.IReindexJobs>(sp => sp.GetRequiredService<Reindex.RedisReindexJobs>());
         services.AddHostedService<Reindex.ReindexWorker>();
         services.AddSingleton<IProductSearcher, ElasticsearchProductSearcher>();
+        services.AddSingleton<Search.Application.Popular.IPopularSearches, Popular.RedisPopularSearches>();
         services.AddHostedService<ProductIndexBootstrapper>();
         services.AddHealthChecks()
             .AddCheck<ProductIndexHealthCheck>("elasticsearch", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));

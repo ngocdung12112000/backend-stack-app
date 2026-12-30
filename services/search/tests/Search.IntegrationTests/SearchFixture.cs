@@ -8,6 +8,7 @@ using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Testcontainers.Redis;
 
 namespace Search.IntegrationTests;
 
@@ -28,6 +29,7 @@ public sealed class SearchFixture : IAsyncLifetime
             .ForPort(9200).ForPath("/_cluster/health")))
         .Build();
 
+    private readonly RedisContainer _redis = new RedisBuilder().WithImage("redis:7-alpine").Build();
     private readonly KafkaTestBroker _kafka = new();
     private WebApplicationFactory<Program>? _app;
 
@@ -42,14 +44,15 @@ public sealed class SearchFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await Task.WhenAll(_elasticsearch.StartAsync(), _kafka.StartAsync());
+        await Task.WhenAll(_elasticsearch.StartAsync(), _kafka.StartAsync(), _redis.StartAsync());
         await _kafka.CreateEventTopicAsync(Topic);
 
         var url = $"http://{_elasticsearch.Hostname}:{_elasticsearch.GetMappedPublicPort(9200)}";
         Elasticsearch = new HttpClient { BaseAddress = new Uri(url) };
         _app = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("Elasticsearch:Url", url)
-            .UseSetting("Kafka:BootstrapServers", _kafka.BootstrapServers));
+            .UseSetting("Kafka:BootstrapServers", _kafka.BootstrapServers)
+            .UseSetting("Redis:ConnectionString", _redis.GetConnectionString()));
         Service = _app.CreateClient();
 
         await Eventually(async () => (await Service.GetAsync("/health/ready")).StatusCode == HttpStatusCode.OK,
@@ -62,6 +65,7 @@ public sealed class SearchFixture : IAsyncLifetime
         Elasticsearch?.Dispose();
         if (_app is not null) await _app.DisposeAsync();
         await _kafka.DisposeAsync();
+        await _redis.DisposeAsync();
         await _elasticsearch.DisposeAsync();
     }
 

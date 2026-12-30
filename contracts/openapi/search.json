@@ -83,7 +83,7 @@
         "tags": [
           "Search"
         ],
-        "summary": "Full-text product search with facets. Repeat brand and attr.<name> for several values; sort is relevance|price_asc|price_desc|newest|best_selling|top_rated.",
+        "summary": "Full-text product search with facets. Repeat brand and attr.<name> for several values, and facet=<name> to get the counts of an attribute; sort is relevance|price_asc|price_desc|newest|best_selling|top_rated.",
         "operationId": "SearchProducts",
         "parameters": [
           {
@@ -149,6 +149,16 @@
             }
           },
           {
+            "name": "facet",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "schema": {
@@ -194,6 +204,27 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search/popular": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "The 10 most searched queries of the last 7 days.",
+        "operationId": "SearchPopular",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopularSearchesResult"
                 }
               }
             }
@@ -338,6 +369,19 @@
           "count": {
             "type": "integer",
             "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PopularSearchesResult": {
+        "type": "object",
+        "properties": {
+          "queries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -499,6 +543,16 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RatingBucket"
+            },
+            "nullable": true
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/FacetValue"
+              }
             },
             "nullable": true
           }

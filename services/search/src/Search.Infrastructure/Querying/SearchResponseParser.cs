@@ -22,8 +22,16 @@ public static class SearchResponseParser
         }).ToList();
         var rating = Buckets(root, "rating").Select(b => new RatingBucket(b.GetProperty("from").GetDouble(), Count(b))).ToList();
 
-        return new ProductSearchResult(items, total, page, pageSize, new SearchFacets(brands, price, rating), suggestion);
+        return new ProductSearchResult(items, total, page, pageSize, new SearchFacets(brands, price, rating, Attributes(root)), suggestion);
     }
+
+    private const string AttributePrefix = "attr.";
+
+    private static Dictionary<string, IReadOnlyList<FacetValue>> Attributes(JsonElement root) =>
+        !root.TryGetProperty("aggregations", out var aggs) ? [] : aggs.EnumerateObject()
+            .Where(a => a.Name.StartsWith(AttributePrefix, StringComparison.Ordinal))
+            .ToDictionary(a => a.Name[AttributePrefix.Length..], a => (IReadOnlyList<FacetValue>)Buckets(root, a.Name)
+                .Select(b => new FacetValue(b.GetProperty("key").GetString() ?? "", Count(b))).ToList());
 
     public static string? Suggestion(string json)
     {
