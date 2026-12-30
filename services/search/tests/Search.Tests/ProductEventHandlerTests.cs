@@ -13,11 +13,13 @@ namespace Search.Tests;
 public class ProductEventHandlerTests
 {
     private readonly IProductIndex _index = Substitute.For<IProductIndex>();
+    private readonly IStockSource _stock = Substitute.For<IStockSource>();
     private readonly ISender _sender;
 
     public ProductEventHandlerTests()
     {
-        var services = new ServiceCollection().AddLogging().AddSearchApplication().AddSingleton(_index);
+        var services = new ServiceCollection().AddLogging().AddSearchApplication().AddSingleton(_index).AddSingleton(_stock);
+        InStock();
         _sender = services.BuildServiceProvider().GetRequiredService<ISender>();
     }
 
@@ -26,6 +28,45 @@ public class ProductEventHandlerTests
 
     private Task Deleted(object data) => new ProductDeletedEventHandler(_sender)
         .HandleAsync(Samples.Envelope(CatalogEvents.ProductDeleted, data), CancellationToken.None);
+
+    private void InStock(params (string Sku, int Available)[] stock) => _stock
+        .CheckAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+        .Returns(stock.ToDictionary(s => s.Sku, s => s.Available));
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(2, true)]
+    public async Task F05_Published_IsInStock_WhenAnActiveSkuIsAvailable(int availableOfOneSku, bool expected)
+    {
+        InStock(("TS-S", 0), ("TS-M", availableOfOneSku));
+
+        await Snapshot(Samples.Snapshot("published", 7));
+
+        await _index.Received(1).UpsertAsync(Arg.Is<ProductDocument>(d => d.InStock == expected), 7, Arg.Any<CancellationToken>());
+        await _stock.Received(1).CheckAsync(
+            Arg.Is<IReadOnlyCollection<string>>(s => s.SequenceEqual(new[] { "TS-S", "TS-M" })), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task F05_InventoryDown_WritesNothing_SoTheEventIsRetried()
+    {
+        _stock.CheckAsync(default!, default).ReturnsForAnyArgs<IReadOnlyDictionary<string, int>>(_ => throw new HttpRequestException("down"));
+
+        await FluentActions.Awaiting(() => Snapshot(Samples.Snapshot("published", 7))).Should().ThrowAsync<HttpRequestException>();
+
+        await _index.DidNotReceiveWithAnyArgs().UpsertAsync(default!, default, default);
+    }
+
+    [Fact]
+    public async Task F05_StockChanged_RefreshesTheProduct()
+    {
+        await new StockChangedEventHandler(_sender).HandleAsync(
+            Samples.Envelope(InventoryEvents.StockChanged, new { sku = "TS-S", productId = Samples.ProductId, available = 0 }),
+            CancellationToken.None);
+
+        await _index.Received(1).RefreshStockAsync(
+            Samples.ProductId, Arg.Any<Func<IReadOnlyCollection<string>, Task<bool>>>(), Arg.Any<CancellationToken>());
+    }
 
     [Fact]
     public async Task Published_Upserts_WithTheProductVersion()

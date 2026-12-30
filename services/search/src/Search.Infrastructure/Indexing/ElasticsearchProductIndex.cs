@@ -65,6 +65,39 @@ public sealed class ElasticsearchProductIndex(
             : Rejected(response, id, version);
     }
 
+    public async Task RefreshStockAsync(Guid productId, Func<IReadOnlyCollection<string>, Task<bool>> inStock, CancellationToken ct)
+    {
+        await readiness.WaitAsync(ct);
+        var id = productId.ToString();
+        if (await RebuildTargetAsync(ct) is { } rebuilding) await RefreshOneAsync(rebuilding, id, inStock, ct);
+        await RefreshOneAsync(ProductsIndex.Alias, id, inStock, ct);
+    }
+
+    /// <summary>
+    /// Rewrites one document at its own version (<c>external_gte</c> accepts an equal one). A newer product event that lands in
+    /// between makes this write fail, and the stock event is then handled again on top of it.
+    /// </summary>
+    private async Task RefreshOneAsync(
+        string index, string id, Func<IReadOnlyCollection<string>, Task<bool>> inStock, CancellationToken ct)
+    {
+        var current = await client.GetAsync<ProductDocument>(id, g => g.Index(index), ct);
+        if (current.ApiCallDetails.HttpStatusCode == 404) return; // not published: nothing to flag
+        if (!current.IsValidResponse || current.Source is null || current.Version is not { } version)
+            throw new InvalidOperationException(
+                $"Elasticsearch could not read product {id} (status {current.ApiCallDetails.HttpStatusCode?.ToString() ?? "none"}).",
+                current.ApiCallDetails.OriginalException);
+
+        var available = await inStock(current.Source.Skus());
+        if (available == current.Source.InStock) return;
+
+        var written = await client.IndexAsync(current.Source with { InStock = available }, i => i
+            .Index(index).Id(id).Version(version).VersionType(VersionType.ExternalGte), ct);
+        if (!written.IsValidResponse)
+            throw new InvalidOperationException(
+                $"Elasticsearch did not update the stock of product {id} (status {written.ApiCallDetails.HttpStatusCode?.ToString() ?? "none"}).",
+                written.ApiCallDetails.OriginalException);
+    }
+
     /// <summary>The index a running reindex is filling, or null. A concrete name, because a delete through a missing alias would create an index.</summary>
     private async Task<string?> RebuildTargetAsync(CancellationToken ct)
     {

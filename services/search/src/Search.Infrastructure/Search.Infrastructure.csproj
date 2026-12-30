@@ -11,4 +11,10 @@
   <ItemGroup>
     <EmbeddedResource Include="Indexing\products-index.json" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Grpc.Net.Client" />
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+    <Protobuf Include="..\..\..\..\contracts\protos\inventory.proto" GrpcServices="Client" Access="Internal" />
+  </ItemGroup>
 </Project>

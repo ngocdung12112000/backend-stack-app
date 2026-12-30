@@ -3,6 +3,7 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
 COPY building-blocks building-blocks
+COPY contracts/protos contracts/protos
 COPY services/search/src services/search/src
 # NuGet packages live in a BuildKit cache so a source change does not download them all again.
 # "locked": parallel service builds take turns, so two restores never write the same package at once.

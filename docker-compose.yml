@@ -70,6 +70,8 @@ services:
       # Reindex job: products are read from catalog's internal export, job state and lock live in Redis,
       # and the admin endpoints validate the identity-issued JWT.
       Catalog__BaseUrl: http://catalog:8080
+      # inStock comes from inventory (gRPC). While it is down, product events are retried, then dead-lettered.
+      Inventory__GrpcUrl: http://inventory:8081
       Redis__ConnectionString: redis:6379
       Jwt__JwksUrl: http://identity:8080/.well-known/jwks.json
     healthcheck:

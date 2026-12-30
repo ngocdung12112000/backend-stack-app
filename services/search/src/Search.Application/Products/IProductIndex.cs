@@ -20,4 +20,10 @@ public interface IProductIndex
 
     /// <summary>Also succeeds when there is no document: the version is still remembered for a while against older upserts.</summary>
     Task<IndexWriteResult> DeleteAsync(Guid productId, long version, CancellationToken ct);
+
+    /// <summary>
+    /// Sets <c>inStock</c> of an indexed product without changing its version. Does nothing for a product that is not indexed.
+    /// <paramref name="inStock"/> gets the product's SKUs.
+    /// </summary>
+    Task RefreshStockAsync(Guid productId, Func<IReadOnlyCollection<string>, Task<bool>> inStock, CancellationToken ct);
 }

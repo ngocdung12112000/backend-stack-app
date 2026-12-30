@@ -27,12 +27,17 @@ public sealed class ProjectProductValidator : AbstractValidator<ProjectProductCo
     }
 }
 
-public sealed class ProjectProductHandler(IProductIndex index) : IRequestHandler<ProjectProductCommand, IndexWriteResult>
+public sealed class ProjectProductHandler(IProductIndex index, IStockSource stock)
+    : IRequestHandler<ProjectProductCommand, IndexWriteResult>
 {
-    public Task<IndexWriteResult> Handle(ProjectProductCommand c, CancellationToken ct) =>
-        c.Product.Status == ProductStatuses.Published
-            ? index.UpsertAsync(ProductDocument.From(c.Product), c.Product.Version, ct)
-            : index.DeleteAsync(c.Product.ProductId, c.Product.Version, ct);
+    public async Task<IndexWriteResult> Handle(ProjectProductCommand c, CancellationToken ct)
+    {
+        if (c.Product.Status != ProductStatuses.Published)
+            return await index.DeleteAsync(c.Product.ProductId, c.Product.Version, ct);
+
+        var documents = await stock.WithStockAsync([ProductDocument.From(c.Product)], ct);
+        return await index.UpsertAsync(documents[0], c.Product.Version, ct);
+    }
 }
 
 public sealed record RemoveProductCommand(Guid ProductId, long Version) : IRequest<IndexWriteResult>;

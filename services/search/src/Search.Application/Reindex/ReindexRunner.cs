@@ -1,3 +1,4 @@
+using Search.Application.Products;
 using Search.Domain;
 
 namespace Search.Application.Reindex;
@@ -10,6 +11,8 @@ public interface IProductSource
     Task<SnapshotPage> GetPageAsync(Guid? after, CancellationToken ct);
 }
 
+public sealed record VersionedDocument(ProductDocument Document, long Version);
+
 /// <summary>The index side of a rebuild (docs/03 section 5.2).</summary>
 public interface IIndexRebuild
 {
@@ -17,7 +20,7 @@ public interface IIndexRebuild
     Task<string> BeginAsync(CancellationToken ct);
 
     /// <summary>Copies products in. A product the index already holds at the same or a newer version is left alone.</summary>
-    Task LoadAsync(string index, IReadOnlyList<ProductSnapshot> products, CancellationToken ct);
+    Task LoadAsync(string index, IReadOnlyList<VersionedDocument> products, CancellationToken ct);
 
     /// <summary>Atomically points the product alias at <paramref name="index"/> and deletes the index it pointed at before.</summary>
     Task PromoteAsync(string index, CancellationToken ct);
@@ -30,7 +33,7 @@ public interface IIndexRebuild
 /// Rebuilds the product index with no downtime (F04 AC-6, ADR-004). The new index starts receiving product events before the first
 /// page is read, and every write carries the product version, so a page that was read before a change cannot undo that change.
 /// </summary>
-public sealed class ReindexRunner(IProductSource source, IIndexRebuild rebuild)
+public sealed class ReindexRunner(IProductSource source, IIndexRebuild rebuild, IStockSource stock)
 {
     /// <param name="progress">
     /// Called with (copied, total) after every page and once more right before the swap. Throwing from it aborts the rebuild.
@@ -48,7 +51,9 @@ public sealed class ReindexRunner(IProductSource source, IIndexRebuild rebuild)
                 total = page.Total ?? total;
                 if (page.Items.Count > 0)
                 {
-                    await rebuild.LoadAsync(index, page.Items, ct);
+                    var documents = await stock.WithStockAsync(page.Items.Select(ProductDocument.From).ToList(), ct);
+                    await rebuild.LoadAsync(
+                        index, documents.Zip(page.Items, (d, s) => new VersionedDocument(d, s.Version)).ToList(), ct);
                     copied += page.Items.Count;
                     await progress(copied, Math.Max(total, copied), ct);
                 }

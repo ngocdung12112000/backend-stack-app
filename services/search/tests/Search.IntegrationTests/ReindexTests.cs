@@ -23,6 +23,27 @@ public sealed class ReindexTests(SearchFixture search) : IClassFixture<SearchFix
         }
     }
 
+    [Fact]
+    public async Task F05_StockChange_FlipsInStock_WithoutTouchingTheVersion()
+    {
+        var id = await IndexedAsync(10);
+        var sku = $"S-{id:N}";
+        async Task<bool> InStock() => (await search.GetAsync(id))!.Value.Source.GetProperty("inStock").GetBoolean();
+        (await InStock()).Should().BeFalse();
+
+        search.Stock.Available[sku] = 3;
+        await search.PublishStockChangedAsync(id, sku);
+        await SearchFixture.Eventually(InStock, Settle, "the product to be in stock");
+        (await search.GetAsync(id))!.Value.Version.Should().Be(2);
+
+        // the next product event still wins, and a reindex brings the stock with it
+        await search.PublishAsync(id, Updated, Event(id, 3, 11));
+        await SearchFixture.Eventually(async () => (await search.GetAsync(id))!.Value.Version == 3, Settle, "version 3");
+        (await InStock()).Should().BeTrue();
+        await Reindex(Snapshot(id, 3, 11));
+        (await InStock()).Should().BeTrue();
+    }
+
     private static object Event(Guid id, long version, decimal price) => new
     {
         productId = id,
@@ -38,7 +59,7 @@ public sealed class ReindexTests(SearchFixture search) : IClassFixture<SearchFix
         JsonSerializer.SerializeToElement(Event(id, version, price)).Deserialize<ProductSnapshot>(new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
 
     private Task Reindex(Func<Task<IReadOnlyList<ProductSnapshot>>> read) =>
-        new ReindexRunner(new Source(read), search.Services.GetRequiredService<IIndexRebuild>())
+        new ReindexRunner(new Source(read), search.Services.GetRequiredService<IIndexRebuild>(), search.Stock)
             .RunAsync((_, _, _) => Task.CompletedTask, CancellationToken.None);
 
     private Task Reindex(params ProductSnapshot[] catalog) => Reindex(() => Task.FromResult<IReadOnlyList<ProductSnapshot>>(catalog));
