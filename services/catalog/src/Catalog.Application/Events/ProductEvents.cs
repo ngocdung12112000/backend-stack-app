@@ -52,6 +52,9 @@ public static class ProductEvents
         new(SnapshotTopic, UpdatedType, product.Id, Serialize(Snapshot(product, currency))),
     ];
 
+    /// <summary>The snapshot of a product as JSON: the same shape as the data of <see cref="UpdatedType"/>.</summary>
+    public static JsonElement SnapshotJson(Product product, string currency) => JsonSerializer.SerializeToElement(Snapshot(product, currency), Json);
+
     private static string Serialize<T>(T value) => JsonSerializer.Serialize(value, Json);
 
     private static ProductSnapshot Snapshot(Product p, string currency)

@@ -17,6 +17,9 @@ public interface IProductRepository
     /// <summary>Published products only, returned in the order of <paramref name="ids"/>.</summary>
     Task<IReadOnlyList<Product>> GetPublishedByIdsAsync(IReadOnlyList<Guid> ids, CancellationToken ct);
     Task<(IReadOnlyList<Product> Items, long Total)> QueryAsync(ProductQuery query, CancellationToken ct);
+    /// <summary>Published products in id order, starting after <paramref name="after"/>. For walking the whole catalog in pages.</summary>
+    Task<IReadOnlyList<Product>> ListPublishedAfterAsync(Guid? after, int limit, CancellationToken ct);
+    Task<long> CountPublishedAsync(CancellationToken ct);
 
     Task<bool> SlugExistsAsync(string slug, Guid? exceptId, CancellationToken ct);
     Task<IReadOnlySet<string>> SlugsStartingWithAsync(string prefix, CancellationToken ct);

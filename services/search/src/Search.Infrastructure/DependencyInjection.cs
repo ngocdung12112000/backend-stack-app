@@ -43,6 +43,12 @@ public static class DependencyInjection
         services.AddSingleton<IndexReadiness>();
         services.AddSingleton<ProductIndexInitializer>();
         services.AddSingleton<IProductIndex, ElasticsearchProductIndex>();
+        services.AddSingleton<Search.Application.Reindex.IIndexRebuild, ElasticsearchIndexRebuild>();
+        services.AddHttpClient();
+        services.AddSingleton<Search.Application.Reindex.IProductSource, Reindex.CatalogProductSource>();
+        services.AddSingleton<Reindex.RedisReindexJobs>();
+        services.AddSingleton<Search.Application.Reindex.IReindexJobs>(sp => sp.GetRequiredService<Reindex.RedisReindexJobs>());
+        services.AddHostedService<Reindex.ReindexWorker>();
         services.AddSingleton<IProductSearcher, ElasticsearchProductSearcher>();
         services.AddHostedService<ProductIndexBootstrapper>();
         services.AddHealthChecks()

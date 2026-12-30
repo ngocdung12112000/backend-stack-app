@@ -33,6 +33,16 @@ internal sealed class FakeElasticsearch : IAsyncDisposable
         app.Run(async context =>
         {
             var request = context.Request;
+            // Every write first asks whether a reindex is running. In these tests none is, and the question is not recorded.
+            if (HttpMethods.IsGet(request.Method) && request.Path == "/_alias/products-rebuild")
+            {
+                context.Response.StatusCode = 404;
+                context.Response.Headers["X-Elastic-Product"] = "Elasticsearch";
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsync("{}");
+                return;
+            }
+
             // The client gzips request bodies by default.
             var stream = request.Headers.ContentEncoding.Contains("gzip")
                 ? new GZipStream(request.Body, CompressionMode.Decompress)
