@@ -182,7 +182,7 @@ public class SeedPermissionTests
     public void F01_Perm_SupportOtherPermissions_AreUnchanged()
     {
         For(IdentitySeed.SupportRoleId).Should().BeEquivalentTo(
-            ["orders:read", "orders:cancel", "orders:refund", "reviews:moderate", "users:read", "catalog:read"]);
+            ["orders:read", "orders:cancel", "orders:refund", "reviews:moderate", "users:read", "catalog:read", "inventory:read"]);
     }
 
     [Fact]

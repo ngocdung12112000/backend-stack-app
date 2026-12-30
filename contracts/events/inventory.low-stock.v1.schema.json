@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docs.stackshop.local/events/inventory.low-stock.v1.schema.json",
+  "title": "inventory.low-stock.v1",
+  "description": "Published once when available drops below the SKU's threshold.",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "source",
+    "occurredAt",
+    "data"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Message id; consumers dedupe on it (Inbox)."
+    },
+    "type": {
+      "const": "inventory.low-stock.v1"
+    },
+    "source": {
+      "const": "inventory"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlationId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "causationId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "traceparent": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "sku",
+        "productId",
+        "available",
+        "threshold"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "sku": {
+          "type": "string"
+        },
+        "productId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "available": {
+          "type": "integer"
+        },
+        "threshold": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

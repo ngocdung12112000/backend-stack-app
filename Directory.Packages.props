@@ -37,6 +37,11 @@
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="6.6.2" />
     <!-- Gateway -->
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.2.0" />
+    <!-- gRPC (internal calls only) -->
+    <PackageVersion Include="Grpc.AspNetCore" Version="2.66.0" />
+    <PackageVersion Include="Grpc.Net.Client" Version="2.66.0" />
+    <PackageVersion Include="Grpc.Tools" Version="2.66.0" />
+    <PackageVersion Include="Google.Protobuf" Version="3.27.5" />
     <!-- CQRS(MediatR v12 is the last free line) -->
     <PackageVersion Include="MediatR" Version="12.4.1" />
     <!-- Tests (FluentAssertions stays on 6.x: 8+ is commercial) -->
