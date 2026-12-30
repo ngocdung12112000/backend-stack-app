@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Search.Application.Popular;
 using Search.Application.Search;
 
 namespace Search.Tests;
@@ -31,13 +32,22 @@ public class SearchEndpointTests
         }
     }
 
+    private sealed class StubPopular : IPopularSearches
+    {
+        public Task RecordAsync(string term, CancellationToken ct) => Task.CompletedTask;
+        public Task<IReadOnlyList<string>> TopAsync(int count, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<string>>(["macbook", "iphone"]);
+    }
+
     private static (WebApplicationFactory<Program> App, StubSearcher Stub) Create()
     {
         var stub = new StubSearcher();
         var app = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseSetting("Elasticsearch:Url", "http://127.0.0.1:1")
             .UseSetting("Kafka:BootstrapServers", "")
-            .ConfigureServices(s => s.Replace(ServiceDescriptor.Singleton<IProductSearcher>(stub))));
+            .ConfigureServices(s => s
+                .Replace(ServiceDescriptor.Singleton<IProductSearcher>(stub))
+                .Replace(ServiceDescriptor.Singleton<IPopularSearches>(new StubPopular()))));
         return (app, stub);
     }
 
@@ -139,7 +149,42 @@ public class SearchEndpointTests
         var doc = await client.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
 
         doc.GetProperty("paths").EnumerateObject().Select(p => p.Name)
-            .Should().BeEquivalentTo("/api/v1/search/products", "/api/v1/search/autocomplete",
+            .Should().BeEquivalentTo("/api/v1/search/products", "/api/v1/search/autocomplete", "/api/v1/search/popular",
                 "/api/v1/admin/search/reindex", "/api/v1/admin/search/reindex/{jobId}");
+    }
+
+    [Fact]
+    public async Task Products_BindsFacetNames()
+    {
+        var (app, stub) = Create();
+        await using var _ = app;
+
+        (await app.CreateClient().GetAsync("/api/v1/search/products?facet=ram&facet=storage")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        stub.Last!.Facets.Should().Equal("ram", "storage");
+    }
+
+    [Theory]
+    [InlineData("facet=a.b")]
+    [InlineData("facet=a&facet=b&facet=c&facet=d&facet=e&facet=f&facet=g&facet=h&facet=i&facet=j&facet=k")]
+    public async Task Products_RejectsBadFacetNames(string query)
+    {
+        var (app, _) = Create();
+        await using var __ = app;
+
+        var response = await app.CreateClient().GetAsync($"/api/v1/search/products?{query}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Popular_ReturnsTheTopQueries()
+    {
+        var (app, _) = Create();
+        await using var __ = app;
+
+        var body = await app.CreateClient().GetFromJsonAsync<JsonElement>("/api/v1/search/popular");
+
+        body.GetProperty("queries").EnumerateArray().Select(q => q.GetString()).Should().Equal("macbook", "iphone");
     }
 }

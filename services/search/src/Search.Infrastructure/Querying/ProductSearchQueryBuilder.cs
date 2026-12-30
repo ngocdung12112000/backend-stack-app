@@ -76,6 +76,10 @@ public static class ProductSearchQueryBuilder
             },
         };
 
+        foreach (var key in (q.Facets ?? []).Distinct())
+            body["aggs"]!["attr." + key] = Facet(selected, "attr." + key,
+                new JsonObject { ["terms"] = new JsonObject { ["field"] = "attributes." + key, ["size"] = 20 } });
+
         var all = selected.Select(s => s.Clause()).ToList();
         if (all.Count > 0)
             body["post_filter"] = new JsonObject { ["bool"] = new JsonObject { ["filter"] = new JsonArray(all.ToArray()) } };

@@ -92,6 +92,38 @@ public sealed class SearchApiTests(SearchFixture search) : IClassFixture<SearchF
     }
 
     [Fact]
+    public async Task F04_AC3_AttributeFacets_CountWithoutTheirOwnSelection()
+    {
+        var result = await Get("/api/v1/search/products?category=laptops&attr.ram=64&facet=ram&facet=colour");
+
+        Names(result).Should().BeEmpty();
+        var facets = result.GetProperty("facets").GetProperty("attributes");
+        facets.GetProperty("ram").EnumerateArray()
+            .ToDictionary(v => v.GetProperty("value").GetString()!, v => v.GetProperty("count").GetInt64())
+            .Should().BeEquivalentTo(new Dictionary<string, long> { ["16"] = 3 });
+        facets.GetProperty("colour").GetArrayLength().Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Popular_ListsQueriesThatFoundSomething()
+    {
+        await Get("/api/v1/search/products?q=ThinkPad");
+        await Get("/api/v1/search/products?q=%20thinkpad%20");
+        await Get("/api/v1/search/products?q=THINKPAD"); // more often than any other test searches anything
+        await Get("/api/v1/search/products?q=macbook");
+        await Get("/api/v1/search/products?q=nothingmatches");
+
+        string?[] queries = [];
+        await SearchFixture.Eventually(async () =>
+        {
+            queries = (await Get("/api/v1/search/popular")).GetProperty("queries").EnumerateArray().Select(q => q.GetString()).ToArray();
+            return queries.Length >= 2;
+        }, Settle, "the searches to be counted");
+
+        queries.Should().StartWith("thinkpad").And.Contain("macbook").And.NotContain("nothingmatches");
+    }
+
+    [Fact]
     public async Task Paging_ReportsTotalAndSlices()
     {
         var page2 = await Get("/api/v1/search/products?category=laptops&sort=price_asc&page=2&pageSize=2");

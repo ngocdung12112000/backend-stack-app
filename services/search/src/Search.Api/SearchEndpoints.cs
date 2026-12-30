@@ -1,5 +1,6 @@
 using FluentValidation.Results;
 using MediatR;
+using Search.Application.Popular;
 using Search.Application.Search;
 
 namespace Search.Api;
@@ -14,17 +15,23 @@ public static class SearchEndpoints
 
         api.MapGet("/products", async (HttpContext http, ISender sender, CancellationToken ct,
                 string? q, string? category, string[]? brand, decimal? minPrice, decimal? maxPrice, double? rating, bool? inStock,
-                string? sort, int page = 1, int pageSize = 24) =>
+                string? sort, string[]? facet, int page = 1, int pageSize = 24) =>
             {
                 var query = new ProductSearchQuery(
-                    q, category, brand, minPrice, maxPrice, rating, inStock, Attributes(http.Request.Query), ParseSort(sort), page, pageSize);
+                    q, category, brand, minPrice, maxPrice, rating, inStock, Attributes(http.Request.Query), ParseSort(sort), page, pageSize, facet);
                 return Results.Ok(await sender.Send(new SearchProductsQuery(query), ct));
             })
             .WithName("SearchProducts")
-            .WithSummary("Full-text product search with facets. Repeat brand and attr.<name> for several values; sort is relevance|price_asc|price_desc|newest|best_selling|top_rated.")
+            .WithSummary("Full-text product search with facets. Repeat brand and attr.<name> for several values, and facet=<name> to get the counts of an attribute; sort is relevance|price_asc|price_desc|newest|best_selling|top_rated.")
             .Produces<ProductSearchResult>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
+        api.MapGet("/popular", async (ISender sender, CancellationToken ct) =>
+                Results.Ok(await sender.Send(new PopularSearchesQuery(), ct)))
+            .WithName("SearchPopular")
+            .WithSummary("The 10 most searched queries of the last 7 days.")
+            .Produces<PopularSearchesResult>();
 
         api.MapGet("/autocomplete", async (string? q, ISender sender, CancellationToken ct) =>
                 Results.Ok(await sender.Send(new AutocompleteQuery(q ?? string.Empty), ct)))

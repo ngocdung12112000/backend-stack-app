@@ -22,7 +22,8 @@ public sealed record ProductSearchQuery(
     IReadOnlyDictionary<string, IReadOnlyList<string>>? Attributes = null,
     SearchSort Sort = SearchSort.Relevance,
     int Page = 1,
-    int PageSize = 24);
+    int PageSize = 24,
+    IReadOnlyList<string>? Facets = null);
 
 public sealed class SearchOptions
 {
@@ -50,8 +51,10 @@ public sealed record PriceBucket(decimal From, decimal To, long Count);
 /// <summary>Products rated <c>From</c> stars or more.</summary>
 public sealed record RatingBucket(double From, long Count);
 
+/// <summary><c>Attributes</c> holds one entry for each name asked for with <c>facet</c>.</summary>
 public sealed record SearchFacets(
-    IReadOnlyList<FacetValue> Brands, IReadOnlyList<PriceBucket> Price, IReadOnlyList<RatingBucket> Rating);
+    IReadOnlyList<FacetValue> Brands, IReadOnlyList<PriceBucket> Price, IReadOnlyList<RatingBucket> Rating,
+    IReadOnlyDictionary<string, IReadOnlyList<FacetValue>>? Attributes = null);
 
 public sealed record ProductSearchResult(
     IReadOnlyList<SearchProductCard> Items, long Total, int Page, int PageSize, SearchFacets Facets, string? Suggestion);

@@ -83,4 +83,20 @@ public class SearchResponseParserTests
         result.Brands.Should().BeEquivalentTo([new AutocompleteBrand("Apple")]);
         result.Categories.Should().BeEquivalentTo([new AutocompleteCategory("laptops")]);
     }
+
+    [Fact]
+    public void AttributeFacets_AreReadByName_AndEmptyOnesAreKept()
+    {
+        const string json = """
+            {"hits":{"total":{"value":0},"hits":[]},"aggregations":{
+              "attr.ram":{"values":{"buckets":[{"key":"16","doc_count":2}]}},
+              "attr.colour":{"values":{"buckets":[]}}}}
+            """;
+
+        var attributes = SearchResponseParser.Search(json, Options, 1, 24, null).Facets.Attributes!;
+
+        attributes.Keys.Should().BeEquivalentTo("ram", "colour");
+        attributes["ram"].Should().Equal(new FacetValue("16", 2));
+        attributes["colour"].Should().BeEmpty();
+    }
 }

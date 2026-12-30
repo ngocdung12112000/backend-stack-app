@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Options;
+using Search.Application.Popular;
 
 namespace Search.Application.Search;
 
@@ -26,6 +27,8 @@ public sealed partial class SearchProductsValidator : AbstractValidator<SearchPr
         RuleFor(c => c.Query.Attributes).Must(a => a is null || (a.Count <= 10
                 && a.All(p => KeyPattern().IsMatch(p.Key) && p.Value.Count <= 20)))
             .WithMessage("Attribute names must be simple words, with at most 20 values each.").OverridePropertyName("attr");
+        RuleFor(c => c.Query.Facets).Must(f => f is null || (f.Count <= 10 && f.All(k => KeyPattern().IsMatch(k))))
+            .WithMessage("At most 10 facets, each a simple word.").OverridePropertyName("facet");
         RuleFor(c => c.Query.Page).GreaterThanOrEqualTo(1).OverridePropertyName("page");
         RuleFor(c => c.Query.PageSize).InclusiveBetween(1, o.MaxPageSize).OverridePropertyName("pageSize");
         RuleFor(c => c.Query).Must(q => (long)q.Page * q.PageSize <= o.MaxResultWindow)
@@ -33,9 +36,15 @@ public sealed partial class SearchProductsValidator : AbstractValidator<SearchPr
     }
 }
 
-public sealed class SearchProductsHandler(IProductSearcher searcher) : IRequestHandler<SearchProductsQuery, ProductSearchResult>
+public sealed class SearchProductsHandler(IProductSearcher searcher, IPopularSearches popular)
+    : IRequestHandler<SearchProductsQuery, ProductSearchResult>
 {
-    public Task<ProductSearchResult> Handle(SearchProductsQuery request, CancellationToken ct) => searcher.SearchAsync(request.Query, ct);
+    public async Task<ProductSearchResult> Handle(SearchProductsQuery request, CancellationToken ct)
+    {
+        var result = await searcher.SearchAsync(request.Query, ct);
+        if (result.Total > 0 && PopularTerm.Of(request.Query) is { } term) await popular.RecordAsync(term, ct);
+        return result;
+    }
 }
 
 public sealed record AutocompleteQuery(string Q) : IRequest<AutocompleteResult>;
