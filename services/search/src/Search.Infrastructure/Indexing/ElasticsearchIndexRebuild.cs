@@ -6,7 +6,6 @@ using Elastic.Transport;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Search.Application.Reindex;
-using Search.Domain;
 using HttpMethod = Elastic.Transport.HttpMethod;
 
 namespace Search.Infrastructure.Indexing;
@@ -29,16 +28,15 @@ public sealed class ElasticsearchIndexRebuild(
         return index;
     }
 
-    public async Task LoadAsync(string index, IReadOnlyList<ProductSnapshot> products, CancellationToken ct)
+    public async Task LoadAsync(string index, IReadOnlyList<VersionedDocument> products, CancellationToken ct)
     {
         var body = new StringBuilder();
         using var buffer = new MemoryStream();
-        foreach (var snapshot in products)
+        foreach (var (document, version) in products)
         {
-            var document = ProductDocument.From(snapshot);
             body.Append(new JsonObject
             {
-                ["index"] = new JsonObject { ["_id"] = document.Id, ["version"] = snapshot.Version, ["version_type"] = "external" },
+                ["index"] = new JsonObject { ["_id"] = document.Id, ["version"] = version, ["version_type"] = "external" },
             }.ToJsonString()).Append('\n');
             buffer.SetLength(0);
             client.SourceSerializer.Serialize(document, buffer);

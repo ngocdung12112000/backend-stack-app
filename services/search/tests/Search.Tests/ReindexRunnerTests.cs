@@ -1,3 +1,4 @@
+using Search.Application.Products;
 using Search.Application.Reindex;
 using Search.Domain;
 
@@ -18,7 +19,8 @@ public class ReindexRunnerTests
     {
         public List<string> Calls { get; } = [];
         public Task<string> BeginAsync(CancellationToken ct) { Calls.Add("begin"); return Task.FromResult("products-v2"); }
-        public Task LoadAsync(string index, IReadOnlyList<ProductSnapshot> products, CancellationToken ct) { Calls.Add($"load {index} {products.Count}"); return Task.CompletedTask; }
+        public List<VersionedDocument> Loaded { get; } = [];
+        public Task LoadAsync(string index, IReadOnlyList<VersionedDocument> products, CancellationToken ct) { Loaded.AddRange(products); Calls.Add($"load {index} {products.Count}"); return Task.CompletedTask; }
         public Task PromoteAsync(string index, CancellationToken ct) { Calls.Add($"promote {index}"); return Task.CompletedTask; }
         public Task AbortAsync(string index, CancellationToken ct) { Calls.Add($"abort {index}"); return Task.CompletedTask; }
     }
@@ -30,12 +32,26 @@ public class ReindexRunnerTests
     private readonly List<(long Indexed, long Total)> _progress = [];
 
     private Task Run(IProductSource source, Action? onProgress = null) =>
-        new ReindexRunner(source, _rebuild).RunAsync((indexed, total, _) =>
+        new ReindexRunner(source, _rebuild, new EverythingInStock()).RunAsync((indexed, total, _) =>
         {
             _progress.Add((indexed, total));
             onProgress?.Invoke();
             return Task.CompletedTask;
         }, CancellationToken.None);
+
+    private sealed class EverythingInStock : IStockSource
+    {
+        public Task<IReadOnlyDictionary<string, int>> CheckAsync(IReadOnlyCollection<string> skus, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<string, int>>(skus.ToDictionary(s => s, _ => 1));
+    }
+
+    [Fact]
+    public async Task F05_ReindexedProducts_CarryTheirStock()
+    {
+        await Run(new FakeSource(Page(2, last: true, total: 2)));
+
+        _rebuild.Loaded.Should().HaveCount(2).And.OnlyContain(d => d.Document.InStock && d.Version == 3);
+    }
 
     [Fact]
     public async Task LoadsEveryPage_ThenPromotes()

@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.AddSingleton<IndexReadiness>();
         services.AddSingleton<ProductIndexInitializer>();
         services.AddSingleton<IProductIndex, ElasticsearchProductIndex>();
+        services.AddSingleton<IStockSource, Stock.GrpcStockSource>();
         services.AddSingleton<Search.Application.Reindex.IIndexRebuild, ElasticsearchIndexRebuild>();
         services.AddHttpClient();
         services.AddSingleton<Search.Application.Reindex.IProductSource, Reindex.CatalogProductSource>();
@@ -60,7 +61,9 @@ public static class DependencyInjection
             .Subscribe(CatalogEvents.Topic)
             .Handle<ProductSnapshotEventHandler>(CatalogEvents.ProductCreated)
             .Handle<ProductSnapshotEventHandler>(CatalogEvents.ProductUpdated)
-            .Handle<ProductDeletedEventHandler>(CatalogEvents.ProductDeleted));
+            .Handle<ProductDeletedEventHandler>(CatalogEvents.ProductDeleted)
+            .Subscribe(InventoryEvents.Topic)
+            .Handle<StockChangedEventHandler>(InventoryEvents.StockChanged));
         return services;
     }
 }

@@ -91,7 +91,8 @@ public sealed class RedisReindexJobs(IServiceProvider services, TimeProvider tim
 
 /// <summary>Runs the jobs this replica started, one at a time, outside any HTTP request.</summary>
 public sealed class ReindexWorker(
-    RedisReindexJobs jobs, IProductSource source, IIndexRebuild rebuild, ILogger<ReindexWorker> logger) : BackgroundService
+    RedisReindexJobs jobs, IProductSource source, IIndexRebuild rebuild, Search.Application.Products.IStockSource stock,
+    ILogger<ReindexWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -100,7 +101,7 @@ public sealed class ReindexWorker(
             string? error = null;
             try
             {
-                await new ReindexRunner(source, rebuild)
+                await new ReindexRunner(source, rebuild, stock)
                     .RunAsync((indexed, total, _) => jobs.ProgressAsync(id, indexed, total), stoppingToken);
             }
             catch (Exception ex)

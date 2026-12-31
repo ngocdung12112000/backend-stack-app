@@ -20,7 +20,7 @@ public sealed record ProductDocument
     public decimal? MinPrice { get; init; }
     public decimal? MaxPrice { get; init; }
 
-    /// <summary>False until inventory publishes stock events (F05): there is no known available SKU yet.</summary>
+    /// <summary>At least one active SKU has stock in inventory. Kept up to date by stock events.</summary>
     public bool InStock { get; init; }
 
     public double RatingAvg { get; init; }
