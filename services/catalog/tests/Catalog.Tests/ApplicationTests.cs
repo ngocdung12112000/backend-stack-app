@@ -37,6 +37,8 @@ internal sealed class FakeStore : IProductRepository, ICategoryRepository, IBran
         Task.FromResult(Products.Values.Any(p => p.Slug == slug && p.Id != exceptId));
     Task<IReadOnlySet<string>> IProductRepository.SlugsStartingWithAsync(string prefix, CancellationToken ct) =>
         Task.FromResult<IReadOnlySet<string>>(Products.Values.Select(p => p.Slug).Where(s => s.StartsWith(prefix)).ToHashSet());
+    public Task<IReadOnlyList<Product>> GetBySkusAsync(IReadOnlyList<string> skus, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Product>>(Products.Values.Where(p => p.Variants.Any(v => skus.Contains(v.Sku))).ToList());
     public Task<Guid?> FindProductIdBySkuAsync(string sku, CancellationToken ct) =>
         Task.FromResult(Products.Values.FirstOrDefault(p => p.Variants.Any(v => v.Sku == sku))?.Id);
     public Task<bool> AnyInCategoryAsync(Guid categoryId, CancellationToken ct) => Task.FromResult(Products.Values.Any(p => p.CategoryIds.Contains(categoryId)));

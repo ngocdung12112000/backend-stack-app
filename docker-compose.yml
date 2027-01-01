@@ -16,7 +16,8 @@ services:
       context: .
       dockerfile: services/catalog/Dockerfile
     image: stackshop/catalog:dev
-    expose: ["8080"]
+    # 8080 REST (behind the gateway), 8081 gRPC (other services only).
+    expose: ["8080", "8081"]
     environment:
       # MongoDB is a single-node replica set (rs0) in stackshop-infra; the replica set is needed for the Phase 2 outbox transactions.
       ConnectionStrings__Catalog: mongodb://mongo:27017/?replicaSet=rs0
@@ -104,6 +105,27 @@ services:
       retries: 12
       start_period: 15s
 
+  cart:
+    build:
+      context: .
+      dockerfile: services/cart/Dockerfile
+    image: stackshop/cart:dev
+    expose: ["8080"]
+    environment:
+      # Carts live only in Redis (AOF on in stackshop-infra). Kafka brings product changes.
+      Redis__ConnectionString: redis:6379
+      Kafka__BootstrapServers: kafka:9092
+      # Asked when an item is added: catalog for the product, inventory for the stock.
+      Catalog__GrpcUrl: http://catalog:8081
+      Inventory__GrpcUrl: http://inventory:8081
+      Jwt__JwksUrl: http://identity:8080/.well-known/jwks.json
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
   gateway:
     build:
       context: .
@@ -115,6 +137,7 @@ services:
       ReverseProxy__Clusters__identity__Destinations__primary__Address: http://identity:8080/
       ReverseProxy__Clusters__search__Destinations__primary__Address: http://search:8080/
       ReverseProxy__Clusters__inventory__Destinations__primary__Address: http://inventory:8080/
+      ReverseProxy__Clusters__cart__Destinations__primary__Address: http://cart:8080/
       Jwt__JwksUrl: http://identity:8080/.well-known/jwks.json
       Redis__ConnectionString: redis:6379
     depends_on:
@@ -123,6 +146,8 @@ services:
       search:
         condition: service_started
       inventory:
+        condition: service_started
+      cart:
         condition: service_started
       identity:
         condition: service_healthy

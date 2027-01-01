@@ -25,6 +25,8 @@ public interface IProductRepository
     Task<IReadOnlySet<string>> SlugsStartingWithAsync(string prefix, CancellationToken ct);
     /// <summary>Id of the product that owns <paramref name="sku"/> (any product, any status), or null.</summary>
     Task<Guid?> FindProductIdBySkuAsync(string sku, CancellationToken ct);
+    /// <summary>The products (any status) that own one of these SKUs.</summary>
+    Task<IReadOnlyList<Product>> GetBySkusAsync(IReadOnlyList<string> skus, CancellationToken ct);
     Task<bool> AnyInCategoryAsync(Guid categoryId, CancellationToken ct);
     Task<bool> AnyWithBrandAsync(Guid brandId, CancellationToken ct);
 

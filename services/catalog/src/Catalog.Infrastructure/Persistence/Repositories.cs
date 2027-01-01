@@ -107,6 +107,9 @@ internal sealed class ProductRepository(CatalogDb db, MongoOutbox outbox) : IPro
         return ids.Count == 0 ? null : ids[0];
     }
 
+    public async Task<IReadOnlyList<Product>> GetBySkusAsync(IReadOnlyList<string> skus, CancellationToken ct) =>
+        skus.Count == 0 ? [] : await Col.Find(Builders<Product>.Filter.In("variants.sku", skus)).ToListAsync(ct);
+
     public async Task<bool> AnyInCategoryAsync(Guid categoryId, CancellationToken ct) =>
         await Col.Find(Builders<Product>.Filter.AnyEq(p => p.CategoryIds, categoryId)).Limit(1).AnyAsync(ct);
 
