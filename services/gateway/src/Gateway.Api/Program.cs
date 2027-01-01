@@ -23,6 +23,7 @@ app.UseSwaggerUI(options =>
     options.SwaggerEndpoint("/docs/identity/swagger.json", "Identity");
     options.SwaggerEndpoint("/docs/search/swagger.json", "Search");
     options.SwaggerEndpoint("/docs/inventory/swagger.json", "Inventory");
+    options.SwaggerEndpoint("/docs/cart/swagger.json", "Cart");
 });
 
 app.MapObservability();

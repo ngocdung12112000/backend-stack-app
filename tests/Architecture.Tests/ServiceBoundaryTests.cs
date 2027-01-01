@@ -22,6 +22,7 @@ public class ServiceBoundaryTests
         Assert.Contains(Projects.Value, p => p.Service == "identity" && p.Layer == "Api");
         Assert.Contains(Projects.Value, p => p.Service == "search" && p.Layer == "Api");
         Assert.Contains(Projects.Value, p => p.Service == "inventory" && p.Layer == "Api");
+        Assert.Contains(Projects.Value, p => p.Service == "cart" && p.Layer == "Api");
     }
 
     [Fact]
