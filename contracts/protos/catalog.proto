@@ -1,0 +1,35 @@
+// Internal only: never routed by the gateway.
+syntax = "proto3";
+
+package stackshop.catalog.v1;
+
+option csharp_namespace = "StackShop.Contracts.Catalog";
+
+service CatalogQuery {
+  // Current data of each SKU. A SKU that no product has is left out. At most 100 SKUs per call.
+  rpc GetSkus(GetSkusRequest) returns (GetSkusResponse);
+}
+
+message GetSkusRequest {
+  repeated string skus = 1;
+}
+
+message GetSkusResponse {
+  repeated SkuInfo items = 1;
+}
+
+message SkuInfo {
+  string sku = 1;
+  string product_id = 2;
+  string slug = 3;
+  string name = 4;
+  // Option values in the product's option order, for example "Black / 256 GB". Empty without options.
+  string variant_label = 5;
+  string image_url = 6;
+  // Decimal as invariant text, so no precision is lost.
+  string price = 7;
+  string currency = 8;
+  int64 version = 9;
+  // The product is published and the variant is active.
+  bool purchasable = 10;
+}

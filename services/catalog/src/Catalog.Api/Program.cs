@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddObservability("catalog", CatalogMetrics.MeterName);
 builder.Services.AddJwtValidation(builder.Configuration); // RS256 via identity's JWKS (Jwt:JwksUrl); no jti blacklist here, the gateway enforces it
 builder.Services.AddCatalogAuthorization();
+builder.Services.AddGrpc();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddCatalogApplication();
@@ -43,6 +44,7 @@ app.UseAuthorization();
 
 app.MapObservability();
 app.MapCatalogEndpoints();
+app.MapGrpcService<CatalogGrpcService>();
 
 app.Run();
 
